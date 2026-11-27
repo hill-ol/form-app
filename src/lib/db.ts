@@ -16,6 +16,7 @@ import {
     ExerciseLibraryRow,
     DayOverrideRow,
 } from './dbTypes'
+import { ModuleCache } from './cache'
 
 export async function logSleep(date: string, hours: number, mood: number) {
     const { data, error } = await supabase
@@ -369,6 +370,8 @@ export async function savePreferences(prefs: {
     }
 }
 
+const customExercisesCache = new ModuleCache<ExerciseLibraryRow[]>()
+
 export async function saveExerciseToLibrary(ex: {
     id: string
     name: string
@@ -398,14 +401,27 @@ export async function saveExerciseToLibrary(ex: {
             is_custom: ex.isCustom ?? false,
         }, { onConflict: 'id' })
     if (error) throw error
+    customExercisesCache.invalidate()
 }
 
 export async function getCustomExercises(): Promise<ExerciseLibraryRow[]> {
-    const { data, error } = await supabase
-        .from('exercise_library')
-        .select('*')
-    if (error) return []
-    return (data ?? []) as ExerciseLibraryRow[]
+    return customExercisesCache.get(async () => {
+        const { data, error } = await supabase
+            .from('exercise_library')
+            .select('*')
+        if (error) return []
+        return (data ?? []) as ExerciseLibraryRow[]
+    })
+}
+
+export async function deleteExerciseFromLibrary(id: string) {
+    const { error } = await supabase.from('exercise_library').delete().eq('id', id)
+    if (error) throw error
+    customExercisesCache.invalidate()
+}
+
+export function invalidateCustomExercisesCache() {
+    customExercisesCache.invalidate()
 }
 
 export async function getExerciseWeights(): Promise<Record<string, number>> {

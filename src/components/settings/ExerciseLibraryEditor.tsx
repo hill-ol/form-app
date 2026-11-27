@@ -144,8 +144,8 @@ export default function ExerciseLibraryEditor() {
         setLibrary(prev => prev.filter(ex => ex.id !== id))
         setEditing(null)
         try {
-            const { supabase } = await import('@/lib/supabase')
-            await supabase.from('exercise_library').delete().eq('id', id)
+            const { deleteExerciseFromLibrary } = await import('@/lib/db')
+            await deleteExerciseFromLibrary(id)
         } catch (e) {
             console.error('Failed to delete from Supabase:', e)
         }
