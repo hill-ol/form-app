@@ -3,9 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { DAY_LABEL } from '@/lib/constants'
-
-const SESSION_KEY = 'form_active_session'
+import { DAY_LABEL, SESSION_STORAGE_KEY } from '@/lib/constants'
 
 export default function ActiveSessionBanner() {
     const [session, setSession] = useState<{ dayType: string } | null>(null)
@@ -16,7 +14,7 @@ export default function ActiveSessionBanner() {
     useEffect(() => {
         function check() {
             try {
-                const raw = sessionStorage.getItem(SESSION_KEY)
+                const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
                 if (!raw) { setSession(null); return }
                 const parsed = JSON.parse(raw)
                 setSession(parsed?.screen === 'active' ? parsed : null)

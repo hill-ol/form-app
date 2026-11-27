@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ActiveExercise } from '@/lib/sessionUtils'
 import { saveSession } from '@/lib/db'
 import { useBottomNavVisibility } from '@/components/layout/BottomNavVisibility'
+import { SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
 interface Props {
     exercises: ActiveExercise[]
@@ -287,8 +288,8 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                                     await supabase.from('workout_sessions').update({ notes: notes.trim() }).eq('id', sessionId)
                                 } catch { /* non-critical */ }
                             }
-                            sessionStorage.removeItem('form_active_session')
-                            sessionStorage.removeItem('form_session_start')
+                            sessionStorage.removeItem(SESSION_STORAGE_KEY)
+                            sessionStorage.removeItem(SESSION_START_STORAGE_KEY)
                             router.push('/')
                         }}
                         className="w-full py-4 rounded-full text-white font-black uppercase tracking-widest text-sm transition-all active:scale-95"

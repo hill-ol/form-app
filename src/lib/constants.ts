@@ -23,3 +23,10 @@ export const EXERCISE_FILTER_DAY_TYPES = ['all', ...WORKOUT_DAY_TYPES] as const
 
 // Indexed 0-4 for mood level 1-5 (i.e. access as MOOD_EMOJI[mood - 1]).
 export const MOOD_EMOJI = ['😴', '😐', '🙂', '💪', '🔥']
+
+// sessionStorage keys for the in-progress workout session, shared between
+// log/page.tsx (writer), ActiveSessionBanner (reader), SessionHeader and
+// FinishSummary (elapsed-time readers/cleanup) — previously redeclared
+// per-file as string literals, which risked silent drift between them.
+export const SESSION_STORAGE_KEY = 'form_active_session'
+export const SESSION_START_STORAGE_KEY = 'form_session_start'

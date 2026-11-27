@@ -7,23 +7,16 @@ import { useDragReorder } from '@/hooks/useDragReorder'
 import { useSessionExercises } from '@/hooks/useSessionExercises'
 import { Exercise } from '@/types'
 import { ActiveExercise, createExercise } from '@/lib/sessionUtils'
-import SessionHeader from '@/components/logger/SessionHeader'
-import ExerciseCard from '@/components/logger/ExerciseCard'
-import AddExerciseSheet from '@/components/logger/AddExerciseSheet'
-import RestTimer from '@/components/logger/RestTimer'
 import FinishSummary from '@/components/logger/FinishSummary'
-import FocusModeOverlay from '@/components/logger/FocusModeOverlay'
 import PreSessionScreen from '@/components/logger/PreSessionScreen'
-import TopNav from '@/components/layout/TopNav'
-import { DAY_EMOJI, DAY_LABEL } from '@/lib/constants'
+import ActiveSessionScreen from '@/components/logger/ActiveSessionScreen'
+import { DAY_EMOJI, DAY_LABEL, SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
 type Screen = 'pre' | 'active' | 'done'
 
-const SESSION_KEY = 'form_active_session'
-
 function loadSavedSession(): { screen: Screen; dayType: string; exercises: ActiveExercise[] } | null {
     try {
-        const raw = sessionStorage.getItem(SESSION_KEY)
+        const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
         if (!raw) return null
         return JSON.parse(raw)
     } catch { return null }
@@ -31,9 +24,9 @@ function loadSavedSession(): { screen: Screen; dayType: string; exercises: Activ
 
 function saveSession(screen: Screen, dayType: string, exercises: ActiveExercise[]) {
     if (screen === 'done') {
-        sessionStorage.removeItem(SESSION_KEY)
+        sessionStorage.removeItem(SESSION_STORAGE_KEY)
     } else {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ screen, dayType, exercises }))
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ screen, dayType, exercises }))
     }
 }
 
@@ -67,11 +60,6 @@ export default function LogPage() {
         dayTypeRef.current = selectedDayType
     })
 
-    function setScreen(s: Screen) {
-        setScreenState(s)
-        saveSession(s, dayTypeRef.current, [])
-    }
-
     async function finishSession() {
         try {
             const { getTodayCheckin } = await import('@/lib/db')
@@ -80,13 +68,13 @@ export default function LogPage() {
         } catch {
             // no today's checkin available — FinishSummary just saves with no mood
         }
-        const savedStart = parseInt(sessionStorage.getItem('form_session_start') ?? '0')
+        const savedStart = parseInt(sessionStorage.getItem(SESSION_START_STORAGE_KEY) ?? '0')
         const rawStart = startTime || savedStart
         // Guard against both being 0 (sessionStorage cleared mid-session)
         setFinishedDuration(rawStart > 0 ? Math.floor((Date.now() - rawStart) / 1000) : 0)
-        sessionStorage.removeItem('form_session_start')
-        sessionStorage.removeItem(SESSION_KEY)
-        setScreen('done')
+        sessionStorage.removeItem(SESSION_START_STORAGE_KEY)
+        sessionStorage.removeItem(SESSION_STORAGE_KEY)
+        setScreenState('done')
     }
 
     function setExercises(updater: ActiveExercise[] | ((prev: ActiveExercise[]) => ActiveExercise[])) {
@@ -105,8 +93,7 @@ export default function LogPage() {
     const { exercisesLoading } = useSessionExercises(selectedDayType, saved, setExercises)
 
     useEffect(() => {
-        // Only load preferences + template if no saved session (pre-screen, no exercises yet)
-        if (saved?.screen === 'active') return
+        const resuming = saved?.screen === 'active'
         async function loadPreferences() {
             try {
                 const { getPreferences, getWeeklyTemplate } = await import('@/lib/db')
@@ -115,7 +102,7 @@ export default function LogPage() {
                     setRestDuration(prefs.rest_duration_seconds ?? 90)
                     setRestTimerOn(prefs.rest_timer_default ?? false)
                 }
-                if (tmpl?.length) {
+                if (!resuming && tmpl?.length) {
                     const todayDow = new Date().getDay()
                     const todayEntry = tmpl.find(t => t.dayOfWeek === todayDow)
                     if (todayEntry?.dayType) setSelectedDayType(todayEntry.dayType)
@@ -127,7 +114,7 @@ export default function LogPage() {
 
     useEffect(() => {
         if (startTime > 0) {
-            sessionStorage.setItem('form_session_start', String(startTime))
+            sessionStorage.setItem(SESSION_START_STORAGE_KEY, String(startTime))
         }
     }, [startTime])
 
@@ -160,7 +147,7 @@ export default function LogPage() {
     function startSession() {
         const now = Date.now()
         setStartTime(now)
-        sessionStorage.setItem('form_session_start', String(now))
+        sessionStorage.setItem(SESSION_START_STORAGE_KEY, String(now))
         setScreenState('active')
         if (quickMode) {
             setExercisesState(prev => {
@@ -231,160 +218,36 @@ export default function LogPage() {
 
     if (screen === 'active') {
         return (
-            <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--cream)' }}>
-                <TopNav/>
-                <SessionHeader
-                    dayName={`${dayLabel} ${dayEmoji}`}
-                    restTimerOn={restTimerOn}
-                    onToggleTimer={handleToggleTimer}
-                    onFinish={finishSession}
-                    onFocus={() => setFocusMode(true)}
-                />
-
-                <div
-                    className="flex-1 overflow-y-auto px-4 pt-3"
-                    style={{ paddingBottom: '140px' }}>
-                    {restActive && restTimerOn && (
-                        <RestTimer
-                            key={restKey}
-                            seconds={restDuration}
-                            onComplete={() => setRestActive(false)}
-                            onSkip={() => setRestActive(false)}
-                        />
-                    )}
-
-                    {/* dragInitialRef is read during render below by design: useDragReorder
-                        intentionally keeps drag geometry in a ref (not state) so per-frame
-                        touch updates skip re-rendering entirely — see its header comment. */}
-                    {/* eslint-disable react-hooks/refs */}
-                    {exercises.map((ex, i) => {
-                        const isDragging = i === draggingIdx
-                        // Compute translateY shift for non-dragging cards
-                        let shiftY = 0
-                        if (draggingIdx !== null && hoverIdx !== null && !isDragging && dragInitialRef.current) {
-                            const h = dragInitialRef.current.cardHeight + 12
-                            if (draggingIdx < hoverIdx && i > draggingIdx && i <= hoverIdx) shiftY = -h
-                            else if (draggingIdx > hoverIdx && i >= hoverIdx && i < draggingIdx) shiftY = h
-                        }
-                        return (
-                            <div
-                                key={ex.instanceId}
-                                ref={el => { cardRefs.current[i] = el }}
-                                style={{
-                                    animation: draggingIdx === null ? `slideInUp 0.2s var(--motion-ease-out) ${i * 0.05}s both` : 'none',
-                                    opacity: isDragging ? 0 : 1,
-                                    transform: `translateY(${shiftY}px)`,
-                                    transition: isDragging ? 'none' : 'transform 0.22s var(--motion-ease-out), opacity 0.1s',
-                                    position: 'relative',
-                                }}>
-                                <ExerciseCard
-                                    exercise={ex}
-                                    onChange={updated => updateExercise(i, updated)}
-                                    onRemove={() => removeExercise(i)}
-                                    onSetComplete={handleSetComplete}
-                                    restTimerOn={restTimerOn}
-                                    canMoveUp={i > 0}
-                                    canMoveDown={i < exercises.length - 1}
-                                    onMoveUp={() => moveExercise(i, 'up')}
-                                    onMoveDown={() => moveExercise(i, 'down')}
-                                    isDragging={false}
-                                    onDragStart={e => startDrag(i, e)}
-                                />
-                            </div>
-                        )
-                    })}
-
-                    {/* Ghost card — follows finger during drag */}
-                    {draggingIdx !== null && dragInitialRef.current && (
-                        <div
-                            ref={ghostRef}
-                            style={{
-                                position: 'fixed',
-                                top: dragInitialRef.current.cardTop,
-                                left: dragInitialRef.current.cardLeft,
-                                width: dragInitialRef.current.cardWidth,
-                                zIndex: 9999,
-                                pointerEvents: 'none',
-                                borderRadius: '16px',
-                                overflow: 'hidden',
-                                background: '#fff',
-                                border: '1.5px solid var(--pink)',
-                                boxShadow: '0 24px 56px rgba(0,0,0,0.22), 0 4px 16px rgba(232,65,122,0.18)',
-                                transform: 'scale(1.03) rotate(0.7deg)',
-                            }}>
-                            <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flexShrink: 0 }}>
-                                    {[0,1,2].map(n => (
-                                        <div key={n} style={{ width: '18px', height: '2px', borderRadius: '2px', background: 'var(--pink)' }} />
-                                    ))}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <p style={{ fontWeight: 900, fontSize: '14px', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {exercises[draggingIdx]?.exerciseName}
-                                    </p>
-                                    <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
-                                        {exercises[draggingIdx]?.muscleGroup} · {exercises[draggingIdx]?.sets.length} sets
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {/* eslint-enable react-hooks/refs */}
-
-                    <button
-                        onClick={() => setShowAddSheet(true)}
-                        className="w-full py-4 rounded-2xl flex items-center justify-center gap-2 font-black uppercase tracking-wider transition-all active:scale-95"
-                        style={{
-                            background: 'transparent',
-                            border: '1.5px dashed var(--border)',
-                            color: 'var(--muted)',
-                            fontSize: '12px',
-                            cursor: 'pointer',
-                            marginTop: '4px',
-                        }}>
-                        + Add exercise
-                    </button>
-                </div>
-
-                <div style={{
-                    position: 'fixed', bottom: '64px', left: 0, right: 0,
-                    padding: '12px 16px',
-                    background: 'var(--cream)',
-                    borderTop: '0.5px solid var(--border)',
-                }}>
-                    <button
-                        onClick={finishSession}
-                        className="w-full py-4 rounded-full text-white font-black uppercase tracking-widest text-sm transition-all active:scale-95"
-                        style={{
-                            background: 'var(--pink)',
-                            maxWidth: '640px',
-                            display: 'block',
-                            margin: '0 auto',
-                            cursor: 'pointer',
-                            border: 'none',
-                        }}>
-                        Finish Session
-                    </button>
-                </div>
-
-                {focusMode && (
-                    <FocusModeOverlay
-                        exercises={exercises}
-                        dayLabel={dayLabel}
-                        restActive={restActive}
-                        restTimerOn={restTimerOn}
-                        onClose={() => setFocusMode(false)}
-                    />
-                )}
-
-                {showAddSheet && (
-                    <AddExerciseSheet
-                        currentDayType={selectedDayType}
-                        onAdd={addExercise}
-                        onClose={() => setShowAddSheet(false)}
-                    />
-                )}
-            </div>
+            <ActiveSessionScreen
+                dayLabel={dayLabel}
+                dayEmoji={dayEmoji}
+                restTimerOn={restTimerOn}
+                onToggleTimer={handleToggleTimer}
+                onFinish={finishSession}
+                restActive={restActive}
+                restKey={restKey}
+                restDuration={restDuration}
+                onRestEnd={() => setRestActive(false)}
+                exercises={exercises}
+                draggingIdx={draggingIdx}
+                hoverIdx={hoverIdx}
+                dragInitialRef={dragInitialRef}
+                cardRefs={cardRefs}
+                ghostRef={ghostRef}
+                onDragStart={startDrag}
+                onUpdateExercise={updateExercise}
+                onRemoveExercise={removeExercise}
+                onSetComplete={handleSetComplete}
+                onMoveExercise={moveExercise}
+                onAddExerciseClick={() => setShowAddSheet(true)}
+                focusMode={focusMode}
+                onOpenFocusMode={() => setFocusMode(true)}
+                onCloseFocusMode={() => setFocusMode(false)}
+                showAddSheet={showAddSheet}
+                selectedDayType={selectedDayType}
+                onAddExercise={addExercise}
+                onCloseAddSheet={() => setShowAddSheet(false)}
+            />
         )
     }
 

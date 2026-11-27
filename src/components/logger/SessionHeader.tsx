@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
 interface Props {
     dayName: string
@@ -12,7 +13,7 @@ interface Props {
 
 export default function SessionHeader({ dayName, restTimerOn, onToggleTimer, onFinish, onFocus }: Props) {
     const [elapsed, setElapsed] = useState(() => {
-        const start = parseInt(sessionStorage.getItem('form_session_start') ?? '0')
+        const start = parseInt(sessionStorage.getItem(SESSION_START_STORAGE_KEY) ?? '0')
         return start > 0 ? Math.floor((Date.now() - start) / 1000) : 0
     })
 
