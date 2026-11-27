@@ -234,23 +234,27 @@ export async function getCurrentStreak(): Promise<number> {
     return streak
 }
 
+const weeklyTemplateCache = new ModuleCache<DayTemplate[]>()
+
 export async function getWeeklyTemplate(): Promise<DayTemplate[]> {
-    const { data, error } = await supabase
-        .from('weekly_template')
-        .select('*')
-        .order('day_of_week', { ascending: true })
-    if (error) throw error
-    return (data ?? []).map((row: {
-        day_of_week: number
-        day_type: string
-        workout_type: string
-        label: string
-    }) => ({
-        dayOfWeek: row.day_of_week as DayTemplate['dayOfWeek'],
-        dayType: row.day_type as DayTemplate['dayType'],
-        workoutType: row.workout_type as DayTemplate['workoutType'],
-        label: row.label,
-    }))
+    return weeklyTemplateCache.get(async () => {
+        const { data, error } = await supabase
+            .from('weekly_template')
+            .select('*')
+            .order('day_of_week', { ascending: true })
+        if (error) throw error
+        return (data ?? []).map((row: {
+            day_of_week: number
+            day_type: string
+            workout_type: string
+            label: string
+        }) => ({
+            dayOfWeek: row.day_of_week as DayTemplate['dayOfWeek'],
+            dayType: row.day_type as DayTemplate['dayType'],
+            workoutType: row.workout_type as DayTemplate['workoutType'],
+            label: row.label,
+        }))
+    })
 }
 
 export async function saveWeeklyTemplate(template: DayTemplate[]) {
@@ -265,16 +269,25 @@ export async function saveWeeklyTemplate(template: DayTemplate[]) {
         .from('weekly_template')
         .upsert(rows, { onConflict: 'day_of_week' })
     if (error) throw error
+    weeklyTemplateCache.invalidate()
 }
 
+const preferencesCache = new ModuleCache<TrainingPreferencesRow>()
+
 export async function getPreferences(): Promise<TrainingPreferencesRow | null> {
-    const { data, error } = await supabase
-        .from('training_preferences')
-        .select('*')
-        .limit(1)
-        .maybeSingle()
-    if (error) return null
-    return data as TrainingPreferencesRow
+    try {
+        return await preferencesCache.get(async () => {
+            const { data, error } = await supabase
+                .from('training_preferences')
+                .select('*')
+                .limit(1)
+                .maybeSingle()
+            if (error) throw error
+            return data as TrainingPreferencesRow
+        })
+    } catch {
+        return null
+    }
 }
 
 export async function saveDailyCheckin(date: string, energyLevel: number) {
@@ -368,6 +381,7 @@ export async function savePreferences(prefs: {
             .insert(payload)
         if (error) throw error
     }
+    preferencesCache.invalidate()
 }
 
 const customExercisesCache = new ModuleCache<ExerciseLibraryRow[]>()
