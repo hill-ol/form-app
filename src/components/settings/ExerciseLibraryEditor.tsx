@@ -1,6 +1,7 @@
 'use client'
 
 import {useEffect, useState} from 'react'
+import { ChevronRight, Check } from 'lucide-react'
 import { EXERCISE_LIBRARY } from '@/lib/placeholder'
 import { Exercise } from '@/types'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
@@ -268,7 +269,7 @@ export default function ExerciseLibraryEditor() {
                   </span>
                                 )}
                             </div>
-                            <span style={{ color: 'var(--muted)', fontSize: '16px', marginLeft: '8px' }}>›</span>
+                            <span style={{ color: 'var(--muted)', marginLeft: '8px', display: 'flex' }}><ChevronRight size={16} /></span>
                         </div>
                         </SwipeToDelete>
                     ))}
@@ -543,8 +544,9 @@ export default function ExerciseLibraryEditor() {
                             color: saved ? '#065F46' : editing.exercise.name ? '#fff' : '#aaa',
                             border: 'none',
                             cursor: editing.exercise.name ? 'pointer' : 'default',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                         }}>
-                        {saved ? 'Saved ✓' : editing.isNew ? 'Add Exercise' : 'Save Changes'}
+                        {saved ? <>Saved <Check size={14} /></> : editing.isNew ? 'Add Exercise' : 'Save Changes'}
                     </button>
                 </CalendarPopupPortal>
             )}

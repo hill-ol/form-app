@@ -1,4 +1,5 @@
 import { CalendarDay, DayTemplate, WorkoutSession } from '@/types'
+import { LucideIcon, Dumbbell, Activity, Flower2, PersonStanding } from 'lucide-react'
 
 export function getCalendarDays(
     year: number,
@@ -84,11 +85,11 @@ export const WORKOUT_COLORS: Record<string, { bg: string; text: string; border: 
     bodyweight: { bg: '#FEF3C7', text: '#92400E', border: '#FBBF24' },
 }
 
-export const WORKOUT_EMOJI: Record<string, string> = {
-    strength: '🏋️',
-    cardio: '🏃',
-    yoga: '🧘',
-    bodyweight: '🤸',
+export const WORKOUT_ICON: Record<string, LucideIcon> = {
+    strength: Dumbbell,
+    cardio: Activity,
+    yoga: Flower2,
+    bodyweight: PersonStanding,
 }
 
 export const DAY_TYPE_TO_WORKOUT: Record<string, string> = {

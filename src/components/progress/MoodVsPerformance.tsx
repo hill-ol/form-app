@@ -1,10 +1,13 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { Sparkles, Flame, Moon } from 'lucide-react'
 import { MoodPoint, ScatterPoint } from '@/lib/progressData'
 import { pearsonCorrelation, describeCorrelation } from '@/lib/progressUtils'
 
-const MOOD_LABELS = ['😴 Tired', '😐 Meh', '🙂 Good', '💪 Strong', '🔥 Fired']
+// Plain text — these feed Chart.js's canvas-rendered axis labels and tooltip
+// HTML, which can't render React icon components.
+const MOOD_LABELS = ['Tired', 'Meh', 'Good', 'Strong', 'Fired']
 const MOOD_COLORS = ['#f0e8da', '#e8e0d0', '#E8417A88', '#E8417ABB', '#E8417A']
 
 interface Props {
@@ -135,12 +138,12 @@ export default function MoodVsPerformance({ moodData, moodScatterData }: Props) 
             )}
             {pct !== null && (
                 <div className="rounded-2xl p-3 mt-3" style={{ background: 'var(--pink-light)' }}>
-                    <p className="font-bold uppercase tracking-widest mb-1"
-                       style={{ fontSize: '9px', color: 'var(--pink-dark)' }}>✨ AI insight</p>
+                    <p className="font-bold uppercase tracking-widest mb-1 flex items-center gap-1"
+                       style={{ fontSize: '9px', color: 'var(--pink-dark)' }}><Sparkles size={10} /> AI insight</p>
                     <p className="leading-relaxed" style={{ fontSize: '11px', color: '#444' }}>
                         Your{' '}
-                        <span className="font-black" style={{ color: 'var(--pink)' }}>🔥 days</span>
-                        {' '}average {pct}% more volume than 😴 days.
+                        <span className="font-black inline-flex items-center gap-0.5" style={{ color: 'var(--pink)' }}><Flame size={12} /> days</span>
+                        {' '}average {pct}% more volume than <Moon size={12} className="inline" /> days.
                     </p>
                 </div>
             )}

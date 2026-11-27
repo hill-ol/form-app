@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { CalendarDay } from '@/types'
-import { WORKOUT_COLORS, WORKOUT_EMOJI, DAY_TYPE_TO_WORKOUT } from '@/lib/calendarUtils'
+import { WORKOUT_COLORS, WORKOUT_ICON, DAY_TYPE_TO_WORKOUT } from '@/lib/calendarUtils'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import DayPopup from './DayPopup'
 
@@ -46,10 +46,10 @@ export default function CalendarGrid({ days, onOverrideSaved }: Props) {
                         ? WORKOUT_COLORS[workoutType]
                         : null
 
-                    const emoji = hasSession
-                        ? WORKOUT_EMOJI[day.session!.type]
+                    const DayIcon = hasSession
+                        ? WORKOUT_ICON[day.session!.type]
                         : day.planned && day.planned.dayType !== 'rest'
-                            ? WORKOUT_EMOJI[DAY_TYPE_TO_WORKOUT[day.planned.dayType]] ?? null
+                            ? WORKOUT_ICON[DAY_TYPE_TO_WORKOUT[day.planned.dayType]] ?? null
                             : null
 
                     const isHovered = hovered === i
@@ -79,17 +79,17 @@ export default function CalendarGrid({ days, onOverrideSaved }: Props) {
                                         ? `1.5px solid ${colors.border}44`
                                         : 'none',
                             }}>
-                            {emoji && (
+                            {DayIcon && (
                                 <span style={{
-                                    fontSize: day.sessions.length > 1 ? '10px' : '13px',
                                     lineHeight: 1,
                                     opacity: hasOverride ? 0.6 : 1,
+                                    display: 'flex', alignItems: 'center',
                                 }}>
-    {day.sessions.length > 1 ? `${day.sessions.length}×` : emoji}
+    {day.sessions.length > 1 ? `${day.sessions.length}×` : <DayIcon size={13} />}
   </span>
                             )}
 
-                            {!emoji && day.planned && day.planned.dayType !== 'rest' && day.isCurrentMonth && (
+                            {!DayIcon && day.planned && day.planned.dayType !== 'rest' && day.isCurrentMonth && (
                                 <span style={{
                                     width: '5px', height: '5px', borderRadius: '50%',
                                     background: colors?.border ?? '#ccc',
@@ -115,7 +115,7 @@ export default function CalendarGrid({ days, onOverrideSaved }: Props) {
                                             ? colors.text + 'aa'
                                             : '#1a1a1a',
                                     lineHeight: 1,
-                                    marginTop: emoji ? '1px' : 0,
+                                    marginTop: DayIcon ? '1px' : 0,
                                 }}>
                   {day.date.getDate()}
                 </span>

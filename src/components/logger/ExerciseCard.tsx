@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { ArrowUp, ChevronUp, ChevronDown, X, Check } from 'lucide-react'
 import { ActiveExercise, ActiveSet, createSet } from '@/lib/sessionUtils'
 
 interface Props {
@@ -204,9 +205,9 @@ export default function ExerciseCard({
                                 })
                                 import('@/lib/haptics').then(({ haptics }) => haptics.light())
                             }}
-                            className="text-xs font-black px-2 py-1 rounded-full transition-all active:scale-95"
+                            className="text-xs font-black px-2 py-1 rounded-full transition-all active:scale-95 inline-flex items-center gap-0.5"
                             style={{ background: 'var(--pink)', color: '#fff', border: 'none', cursor: 'pointer' }}>
-                            ↑ {exercise.suggestedWeight} lbs
+                            <ArrowUp size={11} /> {exercise.suggestedWeight} lbs
                         </button>
                     )}
                     {completedCount > 0 && (
@@ -252,9 +253,9 @@ export default function ExerciseCard({
                                     background: canMoveUp ? '#f8f8f8' : 'transparent',
                                     color: canMoveUp ? '#aaa' : '#e0e0e0',
                                     cursor: canMoveUp ? 'pointer' : 'default',
-                                    fontSize: '10px', lineHeight: 1, display: 'flex',
+                                    display: 'flex',
                                     alignItems: 'center', justifyContent: 'center',
-                                }}>▲</button>
+                                }}><ChevronUp size={13} /></button>
                             <button
                                 onClick={e => { e.stopPropagation(); onMoveDown?.() }}
                                 disabled={!canMoveDown}
@@ -263,9 +264,9 @@ export default function ExerciseCard({
                                     background: canMoveDown ? '#f8f8f8' : 'transparent',
                                     color: canMoveDown ? '#aaa' : '#e0e0e0',
                                     cursor: canMoveDown ? 'pointer' : 'default',
-                                    fontSize: '10px', lineHeight: 1, display: 'flex',
+                                    display: 'flex',
                                     alignItems: 'center', justifyContent: 'center',
-                                }}>▼</button>
+                                }}><ChevronDown size={13} /></button>
                         </div>
                     )}
                     <button
@@ -280,11 +281,12 @@ export default function ExerciseCard({
                             border: 'none',
                             cursor: 'pointer',
                             transition: 'background-color 0.15s, color 0.15s',
+                            display: 'flex', alignItems: 'center',
                         }}>
-                        {confirmRemove ? 'Remove?' : '×'}
+                        {confirmRemove ? 'Remove?' : <X size={14} />}
                     </button>
-                    <span style={{ color: 'var(--muted)', fontSize: '14px', fontWeight: 700 }}>
-            {expanded ? '∧' : '∨'}
+                    <span style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center' }}>
+            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </span>
                 </div>
             </div>
@@ -366,7 +368,7 @@ export default function ExerciseCard({
                                     fontSize: '10px', fontWeight: 900,
                                     color: set.completed ? '#fff' : 'var(--pink)',
                                 }}>
-                                    {set.completed ? '✓' : i + 1}
+                                    {set.completed ? <Check size={14} /> : i + 1}
                                 </div>
 
                                 {isYoga ? (
@@ -471,9 +473,10 @@ export default function ExerciseCard({
                                         style={{
                                             width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0,
                                             background: '#f8f8f8', border: '0.5px solid #eee',
-                                            cursor: 'pointer', fontSize: '16px', color: '#ccc',
+                                            cursor: 'pointer', color: '#ccc',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
                                         }}>
-                                        ×
+                                        <X size={18} />
                                     </button>
                                 ) : (
                                     <button
@@ -483,11 +486,11 @@ export default function ExerciseCard({
                                             background: isSetReady(set) ? 'var(--pink)' : '#f0e8da',
                                             border: 'none',
                                             cursor: 'pointer',
-                                            fontSize: '18px',
                                             color: isSetReady(set) ? '#fff' : '#ccc',
                                             transition: 'background-color 0.15s, color 0.15s',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
                                         }}>
-                                        ✓
+                                        <Check size={20} />
                                     </button>
                                 )}
                             </div>

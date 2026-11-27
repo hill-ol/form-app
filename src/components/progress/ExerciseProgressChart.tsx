@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { ArrowUp, ArrowDown } from 'lucide-react'
 import { ExercisePoint } from '@/lib/progressData'
 
 interface Props {
@@ -116,9 +117,9 @@ export default function ExerciseProgressChart({ exerciseHistory, initialExercise
                     {selected}
                 </p>
                 {gain !== 0 && (
-                    <span className="font-bold rounded-full px-2 py-1"
+                    <span className="font-bold rounded-full px-2 py-1 inline-flex items-center gap-0.5"
                           style={{ fontSize: '10px', background: 'var(--pink-light)', color: 'var(--pink-dark)' }}>
-                        {gain > 0 ? '↑' : '↓'} {isHoldChart
+                        {gain > 0 ? <ArrowUp size={10} /> : <ArrowDown size={10} />} {isHoldChart
                             ? (Math.abs(gain) >= 60 ? `${Math.floor(Math.abs(gain)/60)}:${String(Math.abs(gain)%60).padStart(2,'0')}` : `${Math.abs(gain)}s`)
                             : `${Math.abs(gain)} lbs`}
                     </span>

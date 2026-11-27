@@ -1,20 +1,11 @@
 'use client'
 
+import { Dumbbell } from 'lucide-react'
 import { WorkoutSession } from '@/types'
+import { WORKOUT_ICON } from '@/lib/calendarUtils'
+import { DAY_ICON } from '@/lib/constants'
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-const EMOJI: Record<string, string> = {
-    strength: '🏋️',
-    cardio: '🏃',
-    yoga: '🧘',
-    bodyweight: '🤸',
-    push: '🏋️',
-    pull: '🏋️',
-    legs: '🦵',
-    'full body': '🤸',
-    rest: '😴',
-}
 
 interface Props {
     sessions: (WorkoutSession | null)[]
@@ -31,15 +22,15 @@ export default function WeekCalendar({ sessions }: Props) {
             </p>
             <div className="grid grid-cols-7 gap-1">
                 {sessions.map((session, i) => {
-                    const emoji = session
-                        ? (EMOJI[session.type] ?? EMOJI[session.dayType] ?? '🏋️')
+                    const Icon = session
+                        ? (WORKOUT_ICON[session.type] ?? DAY_ICON[session.dayType] ?? Dumbbell)
                         : null
                     return (
                         <div
                             key={i}
                             className="flex flex-col items-center gap-1 py-2 rounded-xl"
                             style={i === todayIndex ? { background: 'var(--pink)' } : {}}>
-                            <span className="text-base">{emoji ?? '·'}</span>
+                            <span className="flex items-center justify-center" style={{ height: '16px' }}>{Icon ? <Icon size={16} /> : '·'}</span>
                             <span className="font-bold" style={{
                                 fontSize: '9px',
                                 color: i === todayIndex ? '#fff' : 'var(--muted)',

@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { ChevronUp, ChevronDown, X, Check, ChevronRight } from 'lucide-react'
 import SwipeToDelete from '@/components/ui/SwipeToDelete'
-import { DAY_EMOJI, DAY_LABEL as DAY_LABELS, WORKOUT_DAY_TYPES as DAY_TYPES, EXERCISE_FILTER_DAY_TYPES as DAY_FILTERS } from '@/lib/constants'
+import { DAY_ICON, DAY_LABEL as DAY_LABELS, WORKOUT_DAY_TYPES as DAY_TYPES, EXERCISE_FILTER_DAY_TYPES as DAY_FILTERS } from '@/lib/constants'
 import { ExerciseLibraryRow } from '@/lib/dbTypes'
 import { Exercise } from '@/types'
 
@@ -168,6 +169,7 @@ export default function DayTypeTemplateEditor() {
             </div>
 
             {DAY_TYPES.map(dayType => {
+                const DayTypeIcon = DAY_ICON[dayType]
                 const exercises = getExercisesForDay(dayType)
                 const isExpanded = expanded === dayType
                 const isAdding = addingTo === dayType
@@ -197,7 +199,7 @@ export default function DayTypeTemplateEditor() {
                                 else { setExpanded(dayType); closeAdder() }
                             }}>
                             <div className="flex items-center gap-2">
-                                <span>{DAY_EMOJI[dayType]}</span>
+                                <span style={{ display: 'flex' }}><DayTypeIcon size={15} /></span>
                                 <span className="font-bold text-sm">{DAY_LABELS[dayType]}</span>
                                 {exercises.length > 0 && (
                                     <span className="text-xs px-2 py-0.5 rounded-full font-semibold"
@@ -206,8 +208,8 @@ export default function DayTypeTemplateEditor() {
                                     </span>
                                 )}
                             </div>
-                            <span style={{ color: 'var(--muted)', fontSize: '12px' }}>
-                                {isExpanded ? '▲' : '▼'}
+                            <span style={{ color: 'var(--muted)', display: 'flex' }}>
+                                {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                             </span>
                         </button>
 
@@ -266,11 +268,11 @@ export default function DayTypeTemplateEditor() {
                                             )}
                                             <button
                                                 onClick={() => handleRemove(dayType, ex.exercise_id)}
-                                                className="hidden md:block"
+                                                className="hidden md:flex items-center"
                                                 style={{
                                                     background: 'none', border: 'none',
-                                                    cursor: 'pointer', color: '#ccc', fontSize: '18px', lineHeight: 1,
-                                                }}>×</button>
+                                                    cursor: 'pointer', color: '#ccc',
+                                                }}><X size={16} /></button>
                                         </div>
                                     </div>
                                     </SwipeToDelete>
@@ -365,19 +367,19 @@ export default function DayTypeTemplateEditor() {
                                                 <button
                                                     onClick={() => handleConfirmAdd(dayType)}
                                                     disabled={saving}
-                                                    className="font-bold rounded-full px-3 py-1 text-xs transition-all active:scale-95"
+                                                    className="font-bold rounded-full px-3 py-1 text-xs transition-all active:scale-95 inline-flex items-center gap-1"
                                                     style={{
                                                         background: 'var(--pink)', color: '#fff',
                                                         border: 'none', cursor: 'pointer',
                                                     }}>
-                                                    Add ✓
+                                                    Add <Check size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => setPendingEx(null)}
                                                     style={{
-                                                        background: 'none', border: 'none',
-                                                        cursor: 'pointer', color: 'var(--pink)', fontSize: '18px', lineHeight: 1,
-                                                    }}>×</button>
+                                                        background: 'none', border: 'none', display: 'flex', alignItems: 'center',
+                                                        cursor: 'pointer', color: 'var(--pink)',
+                                                    }}><X size={16} /></button>
                                             </div>
                                         )}
 
@@ -425,7 +427,7 @@ export default function DayTypeTemplateEditor() {
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <span style={{ color: 'var(--muted)', fontSize: '16px', marginLeft: '8px' }}>›</span>
+                                                    <span style={{ color: 'var(--muted)', marginLeft: '8px', display: 'flex' }}><ChevronRight size={16} /></span>
                                                 </div>
                                             ))}
                                             {pickerList.length === 0 && (

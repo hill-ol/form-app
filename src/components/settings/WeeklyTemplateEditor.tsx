@@ -1,9 +1,10 @@
 'use client'
 
 import {useEffect, useState} from 'react'
+import { Check, ChevronUp, ChevronDown } from 'lucide-react'
 import { DEFAULT_WEEK_TEMPLATE } from '@/lib/placeholder'
 import { DayTemplate } from '@/types'
-import { DAY_EMOJI, ALL_DAY_TYPES } from '@/lib/constants'
+import { DAY_ICON, ALL_DAY_TYPES } from '@/lib/constants'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -78,8 +79,9 @@ export default function WeeklyTemplateEditor() {
                         padding: '6px 14px', fontSize: '11px', border: 'none', cursor: 'pointer',
                         background: saved ? '#D1FAE5' : 'var(--pink)',
                         color: saved ? '#065F46' : '#fff',
+                        display: 'inline-flex', alignItems: 'center', gap: '4px',
                     }}>
-                    {saved ? 'Saved ✓' : 'Save'}
+                    {saved ? <>Saved <Check size={12} /></> : 'Save'}
                 </button>
             </div>
 
@@ -89,6 +91,7 @@ export default function WeeklyTemplateEditor() {
                     const current = t?.dayType ?? 'rest'
                     const colors = DAY_COLORS[current]
                     const isOpen = expanded === i
+                    const CurrentIcon = DAY_ICON[current]
 
                     return (
                         <div key={day} style={{ borderBottom: '0.5px solid var(--border)' }}>
@@ -100,18 +103,18 @@ export default function WeeklyTemplateEditor() {
                   <span className="font-black w-8" style={{ fontSize: '13px', color: '#1a1a1a' }}>
                     {day}
                   </span>
-                                    <span className="font-bold px-2.5 py-1 rounded-full"
+                                    <span className="font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1"
                                           style={{
                                               fontSize: '11px',
                                               background: colors.bg,
                                               color: colors.text,
                                               border: `1px solid ${colors.border}`,
                                           }}>
-                    {DAY_EMOJI[current]} {current}
+                    <CurrentIcon size={12} /> {current}
                   </span>
                                 </div>
-                                <span style={{ color: 'var(--muted)', fontSize: '14px', fontWeight: 700 }}>
-                  {isOpen ? '∧' : '∨'}
+                                <span style={{ color: 'var(--muted)', display: 'flex' }}>
+                  {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </span>
                             </div>
 
@@ -119,22 +122,25 @@ export default function WeeklyTemplateEditor() {
                                 <div className="px-4 pb-3 pt-1"
                                      style={{ background: '#FAF7F0' }}>
                                     <div className="flex flex-wrap gap-2">
-                                        {DAY_TYPE_OPTIONS.map(type => (
-                                            <button
-                                                key={type}
-                                                onClick={() => updateDay(i, type)}
-                                                className="font-bold rounded-full transition-all active:scale-95"
-                                                style={{
-                                                    padding: '6px 12px', fontSize: '11px', cursor: 'pointer',
-                                                    background: current === type ? DAY_COLORS[type].bg : '#fff',
-                                                    color: current === type ? DAY_COLORS[type].text : '#888',
-                                                    border: current === type
-                                                        ? `1.5px solid ${DAY_COLORS[type].border}`
-                                                        : '1.5px solid var(--border)',
-                                                }}>
-                                                {DAY_EMOJI[type]} {type}
-                                            </button>
-                                        ))}
+                                        {DAY_TYPE_OPTIONS.map(type => {
+                                            const Icon = DAY_ICON[type]
+                                            return (
+                                                <button
+                                                    key={type}
+                                                    onClick={() => updateDay(i, type)}
+                                                    className="font-bold rounded-full transition-all active:scale-95 inline-flex items-center gap-1"
+                                                    style={{
+                                                        padding: '6px 12px', fontSize: '11px', cursor: 'pointer',
+                                                        background: current === type ? DAY_COLORS[type].bg : '#fff',
+                                                        color: current === type ? DAY_COLORS[type].text : '#888',
+                                                        border: current === type
+                                                            ? `1.5px solid ${DAY_COLORS[type].border}`
+                                                            : '1.5px solid var(--border)',
+                                                    }}>
+                                                    <Icon size={12} /> {type}
+                                                </button>
+                                            )
+                                        })}
                                     </div>
                                 </div>
                             )}

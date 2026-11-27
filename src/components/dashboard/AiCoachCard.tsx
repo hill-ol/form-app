@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { Sparkles, RefreshCw } from 'lucide-react'
 import { CoachContext } from '@/lib/ai'
 import { getCache, setCache, getCacheKey } from '@/lib/coachCache'
 
@@ -60,7 +61,7 @@ export default function AiCoachCard({ context = {} }: Props) {
         <div className="rounded-2xl p-4"
              style={{ background: 'var(--pink-light)', border: '0.5px solid #f0b8d0' }}>
             <div className="flex gap-3 items-start">
-                <span className="text-xl">✨</span>
+                <Sparkles size={20} style={{ color: 'var(--pink-dark)', flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                     <div className="flex justify-between items-center mb-1">
                         <p className="text-xs font-bold uppercase tracking-widest"
@@ -86,7 +87,7 @@ export default function AiCoachCard({ context = {} }: Props) {
                                     background: 'transparent', color: 'var(--pink-dark)',
                                     border: 'none', cursor: 'pointer', opacity: 0.7,
                                 }}>
-                                ↻ refresh
+                                <span className="inline-flex items-center gap-1"><RefreshCw size={11} /> refresh</span>
                             </button>
                         )}
                     </div>

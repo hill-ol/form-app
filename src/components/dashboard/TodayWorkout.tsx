@@ -1,8 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { Check, PartyPopper, Moon, ArrowUp } from 'lucide-react'
 import { WorkoutSession } from '@/types'
-import { WORKOUT_EMOJI } from '@/lib/calendarUtils'
+import { WORKOUT_ICON } from '@/lib/calendarUtils'
 
 interface Props {
     workout: WorkoutSession
@@ -13,11 +14,11 @@ interface Props {
 
 export default function TodayWorkout({ workout, estimatedDuration = '45–60 min', completedToday = false, completedSession }: Props) {
     const router = useRouter()
-    const emoji = WORKOUT_EMOJI[workout.type]
+    const WorkoutIcon = WORKOUT_ICON[workout.type]
 
     if (completedToday) {
         const doneName = completedSession?.name ?? workout.name
-        const doneEmoji = WORKOUT_EMOJI[completedSession?.type ?? workout.type] ?? emoji
+        const DoneIcon = WORKOUT_ICON[completedSession?.type ?? workout.type] ?? WorkoutIcon
         const doneDuration = completedSession?.duration ? `${completedSession.duration} min` : null
         return (
             <div className="bg-white rounded-2xl p-4" style={{ border: '0.5px solid var(--border)' }}>
@@ -26,12 +27,12 @@ export default function TodayWorkout({ workout, estimatedDuration = '45–60 min
                 </p>
                 <div className="flex items-center justify-between">
                     <div>
-                        <p className="text-xl font-black tracking-tight">{doneName} {doneEmoji}</p>
-                        <p className="text-xs mt-1 font-semibold" style={{ color: '#22c55e' }}>
-                            ✓ Done{doneDuration ? ` · ${doneDuration}` : ' for today'}
+                        <p className="text-xl font-black tracking-tight flex items-center gap-1.5">{doneName} {DoneIcon && <DoneIcon size={18} />}</p>
+                        <p className="text-xs mt-1 font-semibold flex items-center gap-1" style={{ color: '#22c55e' }}>
+                            <Check size={12} /> Done{doneDuration ? ` · ${doneDuration}` : ' for today'}
                         </p>
                     </div>
-                    <span style={{ fontSize: '36px' }}>🎉</span>
+                    <PartyPopper size={34} style={{ color: 'var(--pink)' }} />
                 </div>
             </div>
         )
@@ -45,7 +46,7 @@ export default function TodayWorkout({ workout, estimatedDuration = '45–60 min
                 </p>
                 <div className="flex items-center justify-between">
                     <div>
-                        <p className="text-xl font-black tracking-tight">Rest 😴</p>
+                        <p className="text-xl font-black tracking-tight flex items-center gap-1.5">Rest <Moon size={18} /></p>
                         <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
                             Recovery day — let your body rebuild.
                         </p>
@@ -62,8 +63,8 @@ export default function TodayWorkout({ workout, estimatedDuration = '45–60 min
                     <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: 'var(--muted)' }}>
                         Today&apos;s workout
                     </p>
-                    <p className="text-xl font-black tracking-tight">
-                        {workout.name} {emoji}
+                    <p className="text-xl font-black tracking-tight flex items-center gap-1.5">
+                        {workout.name} {WorkoutIcon && <WorkoutIcon size={18} />}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -92,9 +93,9 @@ export default function TodayWorkout({ workout, estimatedDuration = '45–60 min
                                     {ex.sets} × {ex.reps} · {ex.weight}
                                 </span>
                                 {ex.progressReady && (
-                                    <span className="text-xs font-bold text-white px-2 py-0.5 rounded-full"
+                                    <span className="text-xs font-bold text-white px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"
                                           style={{ background: 'var(--pink)', fontSize: '10px' }}>
-                                        ↑ {ex.suggestedWeight ? `try ${ex.suggestedWeight}` : 'level up'}
+                                        <ArrowUp size={10} /> {ex.suggestedWeight ? `try ${ex.suggestedWeight}` : 'level up'}
                                     </span>
                                 )}
                             </div>

@@ -2,13 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import { WorkoutSession } from '@/types'
-
-const EMOJI: Record<string, string> = {
-    strength: '🏋️',
-    cardio: '🏃',
-    yoga: '🧘',
-    bodyweight: '🤸',
-}
+import { WORKOUT_ICON } from '@/lib/calendarUtils'
 
 function formatDate(dateStr: string) {
     const [y, m, d] = dateStr.split('-').map(Number)
@@ -68,7 +62,7 @@ export default function RecentSessions({ sessions }: { sessions: WorkoutSession[
                         }}
                     >
                         <div className="flex items-center gap-2">
-                            <span className="text-sm">{EMOJI[s.type]}</span>
+                            {(() => { const Icon = WORKOUT_ICON[s.type]; return Icon ? <Icon size={14} /> : null })()}
                             <div>
                                 <p className="text-xs font-semibold">{s.name}</p>
                                 <p className="text-xs" style={{ color: 'var(--muted)' }}>

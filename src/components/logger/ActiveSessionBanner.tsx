@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import { Zap, ArrowRight } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { DAY_LABEL, SESSION_STORAGE_KEY } from '@/lib/constants'
 
@@ -50,11 +51,11 @@ export default function ActiveSessionBanner() {
                 whiteSpace: 'nowrap',
                 animation: reducedMotion ? 'fadeInOpacityOnly 0.2s var(--motion-ease-out)' : 'slideInDown 0.3s var(--motion-ease-drawer)',
             }}>
-            <span style={{ fontSize: '13px' }}>⚡</span>
+            <Zap size={13} />
             <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.01em' }}>
                 {label} in progress
             </span>
-            <span style={{ fontSize: '12px', fontWeight: 900, opacity: 0.7 }}>→</span>
+            <ArrowRight size={13} style={{ opacity: 0.7 }} />
         </div>
     )
 }

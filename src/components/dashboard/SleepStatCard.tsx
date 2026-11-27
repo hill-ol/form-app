@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Moon } from 'lucide-react'
 import SleepLogSheet from '@/components/progress/SleepLogSheet'
 
 interface Props {
@@ -22,7 +23,7 @@ export default function SleepStatCard({ hours }: Props) {
                    style={{ color: 'var(--muted)', fontSize: '9px' }}>
                     Sleep
                 </p>
-                <p className="text-xl font-black">{hours}h 😴</p>
+                <p className="text-xl font-black flex items-center justify-center gap-1">{hours}h <Moon size={16} /></p>
                 <p className="mt-1 font-semibold" style={{ fontSize: '9px', color: 'var(--pink)' }}>
                     tap to log
                 </p>

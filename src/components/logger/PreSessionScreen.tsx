@@ -1,13 +1,14 @@
 'use client'
 
+import { LucideIcon, Zap, Sparkles, RefreshCw, ArrowUp } from 'lucide-react'
 import { EXERCISE_LIBRARY } from '@/lib/placeholder'
 import { ActiveExercise } from '@/lib/sessionUtils'
-import { DAY_EMOJI } from '@/lib/constants'
+import { DAY_ICON } from '@/lib/constants'
 import TopNav from '@/components/layout/TopNav'
 
 interface Props {
     dayLabel: string
-    dayEmoji: string
+    DayIcon: LucideIcon
     selectedDayType: string
     exercises: ActiveExercise[]
     exercisesLoading: boolean
@@ -24,7 +25,7 @@ interface Props {
 // The "pre" screen: today's planned session preview, AI coach card, and the
 // day-type picker for starting something other than today's plan.
 export default function PreSessionScreen({
-    dayLabel, dayEmoji, selectedDayType, exercises, exercisesLoading, estimatedDuration,
+    dayLabel, DayIcon, selectedDayType, exercises, exercisesLoading, estimatedDuration,
     quickMode, onToggleQuickMode, coachInsight, coachLoading, onFetchCoachInsight,
     onSelectDayType, onStartSession,
 }: Props) {
@@ -55,7 +56,7 @@ export default function PreSessionScreen({
                        style={{ color: 'var(--muted)', fontSize: '10px' }}>
                         Today&apos;s session
                     </p>
-                    <p className="text-2xl font-black mb-1">{dayLabel} {dayEmoji}</p>
+                    <p className="text-2xl font-black mb-1 flex items-center gap-2">{dayLabel} <DayIcon size={22} /></p>
 
                     {selectedDayType === 'rest' ? (
                         <p className="text-sm mt-2" style={{ color: 'var(--muted)' }}>
@@ -69,14 +70,14 @@ export default function PreSessionScreen({
                                 </p>
                                 <button
                                     onClick={onToggleQuickMode}
-                                    className="text-xs font-bold px-3 py-1.5 rounded-full transition-all active:scale-95"
+                                    className="text-xs font-bold px-3 py-1.5 rounded-full transition-all active:scale-95 inline-flex items-center gap-1"
                                     style={{
                                         background: quickMode ? 'var(--pink-light)' : 'var(--cream)',
                                         color: quickMode ? 'var(--pink-dark)' : 'var(--muted)',
                                         border: quickMode ? '1.5px solid var(--pink)' : '1.5px solid var(--border)',
                                         cursor: 'pointer',
                                     }}>
-                                    ⚡ Quick
+                                    <Zap size={12} /> Quick
                                 </button>
                             </div>
 
@@ -115,9 +116,9 @@ export default function PreSessionScreen({
                                                     {ex.weight}
                                                 </span>
                                                 {ex.progressReady && (
-                                                    <span className="text-xs font-bold text-white px-2 py-0.5 rounded-full"
+                                                    <span className="text-xs font-bold text-white px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"
                                                           style={{ background: 'var(--pink)', fontSize: '10px' }}>
-                                                        ↑ {ex.suggestedWeight ? `try ${ex.suggestedWeight}` : 'level up'}
+                                                        <ArrowUp size={10} /> {ex.suggestedWeight ? `try ${ex.suggestedWeight}` : 'level up'}
                                                     </span>
                                                 )}
                                             </div>
@@ -128,13 +129,13 @@ export default function PreSessionScreen({
 
                             <button
                                 onClick={onStartSession}
-                                className="w-full py-4 rounded-full text-white font-black uppercase tracking-widest text-sm transition-all active:scale-95"
+                                className="w-full py-4 rounded-full text-white font-black uppercase tracking-widest text-sm transition-all active:scale-95 flex items-center justify-center gap-2"
                                 style={{
                                     background: 'var(--pink)',
                                     cursor: 'pointer',
                                     border: 'none',
                                 }}>
-                                Start Session {dayEmoji}
+                                Start Session <DayIcon size={16} />
                             </button>
                         </>
                     )}
@@ -143,9 +144,9 @@ export default function PreSessionScreen({
                 <div className="rounded-2xl p-4 mb-4"
                      style={{ background: 'var(--pink-light)', border: '0.5px solid #f0b8d0' }}>
                     <div className="flex justify-between items-center mb-1">
-                        <p className="text-xs font-bold uppercase tracking-widest"
+                        <p className="text-xs font-bold uppercase tracking-widest flex items-center gap-1"
                            style={{ color: 'var(--pink-dark)', fontSize: '10px' }}>
-                            ✨ AI Coach
+                            <Sparkles size={11} /> AI Coach
                         </p>
                         {!coachInsight && !coachLoading && (
                             <button
@@ -161,12 +162,12 @@ export default function PreSessionScreen({
                         {coachInsight && !coachLoading && (
                             <button
                                 onClick={onFetchCoachInsight}
-                                className="text-xs font-bold px-2 py-1 transition-all active:scale-95"
+                                className="text-xs font-bold px-2 py-1 transition-all active:scale-95 inline-flex items-center gap-1"
                                 style={{
                                     background: 'transparent', color: 'var(--pink-dark)',
                                     border: 'none', cursor: 'pointer', opacity: 0.7,
                                 }}>
-                                ↻ refresh
+                                <RefreshCw size={11} /> refresh
                             </button>
                         )}
                     </div>
@@ -200,22 +201,25 @@ export default function PreSessionScreen({
                         Or start something else
                     </p>
                     <div className="flex gap-2 flex-wrap">
-                        {(['push', 'pull', 'legs', 'cardio', 'yoga'] as const).map(type => (
-                            <button
-                                key={type}
-                                onClick={() => onSelectDayType(type)}
-                                className="text-xs font-bold px-3 py-2 rounded-full transition-all active:scale-95"
-                                style={{
-                                    background: selectedDayType === type ? 'var(--pink-light)' : 'var(--cream)',
-                                    color: selectedDayType === type ? 'var(--pink-dark)' : 'var(--muted)',
-                                    border: selectedDayType === type
-                                        ? '1.5px solid var(--pink)'
-                                        : '1.5px solid var(--border)',
-                                    cursor: 'pointer',
-                                }}>
-                                {DAY_EMOJI[type]} {type.charAt(0).toUpperCase() + type.slice(1)}
-                            </button>
-                        ))}
+                        {(['push', 'pull', 'legs', 'cardio', 'yoga'] as const).map(type => {
+                            const TypeIcon = DAY_ICON[type]
+                            return (
+                                <button
+                                    key={type}
+                                    onClick={() => onSelectDayType(type)}
+                                    className="text-xs font-bold px-3 py-2 rounded-full transition-all active:scale-95 inline-flex items-center gap-1"
+                                    style={{
+                                        background: selectedDayType === type ? 'var(--pink-light)' : 'var(--cream)',
+                                        color: selectedDayType === type ? 'var(--pink-dark)' : 'var(--muted)',
+                                        border: selectedDayType === type
+                                            ? '1.5px solid var(--pink)'
+                                            : '1.5px solid var(--border)',
+                                        cursor: 'pointer',
+                                    }}>
+                                    <TypeIcon size={12} /> {type.charAt(0).toUpperCase() + type.slice(1)}
+                                </button>
+                            )
+                        })}
                     </div>
                 </div>
 

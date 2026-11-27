@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowRight } from 'lucide-react'
 import { getCyclePhaseFromLogs, PHASE_META } from '@/lib/cycleUtils'
 
 interface Props {
@@ -22,9 +23,9 @@ export default function CyclePhaseCard({ periodLogs }: Props) {
                     </p>
                 </div>
                 <a href="/settings"
-                   className="text-xs font-bold px-3 py-2 rounded-full transition-all active:scale-95"
+                   className="text-xs font-bold px-3 py-2 rounded-full transition-all active:scale-95 inline-flex items-center gap-1"
                    style={{ background: 'var(--pink-light)', color: 'var(--pink)', textDecoration: 'none' }}>
-                    Set up →
+                    Set up <ArrowRight size={12} />
                 </a>
             </div>
         )
@@ -44,8 +45,8 @@ export default function CyclePhaseCard({ periodLogs }: Props) {
                            style={{ color: meta.color, opacity: 0.8 }}>
                             Cycle · {meta.label}
                         </p>
-                        <p className="text-2xl font-black" style={{ color: meta.color, lineHeight: 1 }}>
-                            {meta.emoji} {meta.label}
+                        <p className="text-2xl font-black flex items-center gap-2" style={{ color: meta.color, lineHeight: 1 }}>
+                            <meta.icon size={22} /> {meta.label}
                         </p>
                     </div>
                     <a href="/settings"
@@ -85,15 +86,17 @@ export default function CyclePhaseCard({ periodLogs }: Props) {
                     ))}
                 </div>
                 <div className="flex justify-between mt-1.5">
-                    {phases.map((p, i) => (
-                        <p key={p} style={{
-                            fontSize: '9px', fontWeight: 700,
-                            color: i === phaseIndex ? meta.color : `${meta.color}60`,
-                            textTransform: 'uppercase', letterSpacing: '0.05em',
-                        }}>
-                            {PHASE_META[p].emoji}
-                        </p>
-                    ))}
+                    {phases.map((p, i) => {
+                        const PhaseIcon = PHASE_META[p].icon
+                        return (
+                            <p key={p} style={{
+                                display: 'flex',
+                                color: i === phaseIndex ? meta.color : `${meta.color}60`,
+                            }}>
+                                <PhaseIcon size={11} />
+                            </p>
+                        )
+                    })}
                 </div>
             </div>
         </div>

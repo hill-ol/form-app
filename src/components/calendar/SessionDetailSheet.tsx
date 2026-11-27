@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Dumbbell } from 'lucide-react'
 import CalendarPopupPortal from './CalendarPopupPortal'
-import { WORKOUT_EMOJI, WORKOUT_COLORS } from '@/lib/calendarUtils'
-import { MOOD_EMOJI } from '@/lib/constants'
+import { WORKOUT_ICON, WORKOUT_COLORS } from '@/lib/calendarUtils'
+import { MOOD_ICON } from '@/lib/constants'
 
 interface SetLog {
     id: string
@@ -109,8 +110,8 @@ export default function SessionDetailSheet({ session, onClose, onDeleted, bare }
                             weekday: 'long', month: 'long', day: 'numeric'
                         }).toUpperCase()}
                     </p>
-                    <p className="text-xl font-black">
-                        {session.name} {WORKOUT_EMOJI[session.type] ?? '🏋️'}
+                    <p className="text-xl font-black flex items-center gap-1.5">
+                        {session.name} {(() => { const Icon = WORKOUT_ICON[session.type] ?? Dumbbell; return <Icon size={18} /> })()}
                     </p>
                 </div>
                 {colors && (
@@ -124,14 +125,24 @@ export default function SessionDetailSheet({ session, onClose, onDeleted, bare }
             <div className="flex gap-2 mb-4">
                 {[
                     ['Duration', session.duration && session.duration > 0 ? `${session.duration} min` : '—'],
-                    ['Mood', session.mood ? MOOD_EMOJI[session.mood - 1] : '—'],
                 ].map(([l, v]) => (
                     <div key={l} className="flex-1 rounded-xl p-2.5 text-center"
                          style={{ background: '#FAF7F0' }}>
                         <p className="font-bold uppercase" style={{ fontSize: '9px', color: '#aaa' }}>{l}</p>
-                        <p className="font-black mt-0.5" style={{ fontSize: '15px' }}>{v}</p>
+                        <p className="font-black mt-0.5 flex items-center justify-center" style={{ fontSize: '15px' }}>{v}</p>
                     </div>
                 ))}
+                {(() => {
+                    const MoodIcon = session.mood ? MOOD_ICON[session.mood - 1] : null
+                    return (
+                        <div className="flex-1 rounded-xl p-2.5 text-center" style={{ background: '#FAF7F0' }}>
+                            <p className="font-bold uppercase" style={{ fontSize: '9px', color: '#aaa' }}>Mood</p>
+                            <p className="font-black mt-0.5 flex items-center justify-center" style={{ fontSize: '15px' }}>
+                                {MoodIcon ? <MoodIcon size={16} /> : '—'}
+                            </p>
+                        </div>
+                    )
+                })()}
             </div>
 
             {loading ? (

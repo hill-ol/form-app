@@ -1,3 +1,4 @@
+import { Flame } from 'lucide-react'
 import { DashboardData } from '@/types'
 import SleepStatCard from './SleepStatCard'
 
@@ -17,8 +18,8 @@ export default function StatsRow({ data }: { data: DashboardData }) {
                    style={{ color: 'var(--muted)', fontSize: '9px' }}>
                     Streak
                 </p>
-                <p className="text-xl font-black" style={{ color: 'var(--pink)' }}>
-                    {currentStreak} 🔥
+                <p className="text-xl font-black flex items-center justify-center gap-1" style={{ color: 'var(--pink)' }}>
+                    {currentStreak} <Flame size={16} />
                 </p>
             </div>
 

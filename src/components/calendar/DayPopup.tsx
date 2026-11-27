@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ChevronRight, Moon, Check } from 'lucide-react'
 import { CalendarDay, WorkoutSession } from '@/types'
-import { WORKOUT_COLORS, WORKOUT_EMOJI, DAY_TYPE_TO_WORKOUT } from '@/lib/calendarUtils'
-import { DAY_EMOJI, DAY_LABEL, ALL_DAY_TYPES, MOOD_EMOJI } from '@/lib/constants'
+import { WORKOUT_COLORS, WORKOUT_ICON, DAY_TYPE_TO_WORKOUT } from '@/lib/calendarUtils'
+import { DAY_ICON, DAY_LABEL, ALL_DAY_TYPES } from '@/lib/constants'
 import CalendarPopupPortal from './CalendarPopupPortal'
 import SessionDetailSheet from './SessionDetailSheet'
 
@@ -115,8 +116,8 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
                                             border: `0.5px solid ${sColors?.border ?? 'var(--border)'}`,
                                         }}>
                                         <div>
-                                            <p className="font-black text-sm">
-                                                {s.name} {WORKOUT_EMOJI[s.type]}
+                                            <p className="font-black text-sm flex items-center gap-1.5">
+                                                {s.name} {(() => { const Icon = WORKOUT_ICON[s.type]; return Icon ? <Icon size={14} /> : null })()}
                                             </p>
                                             <p className="text-xs mt-0.5"
                                                style={{ color: sColors?.text ?? '#888', opacity: 0.8 }}>
@@ -125,8 +126,8 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
                                                     : 'Tap to view details'}
                                             </p>
                                         </div>
-                                        <span style={{ color: sColors?.text ?? '#888', fontSize: '16px', opacity: 0.7 }}>
-                      ›
+                                        <span style={{ color: sColors?.text ?? '#888', opacity: 0.7, display: 'flex', alignItems: 'center' }}>
+                      <ChevronRight size={16} />
                     </span>
                                     </div>
                                 )
@@ -144,9 +145,9 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
                     <>
                         <div className="flex justify-between items-start mb-5 mt-1">
                             <div>
-                                <p className="text-xl font-black">
+                                <p className="text-xl font-black flex items-center gap-1.5">
                                     {planned?.label ?? 'Rest Day'}{' '}
-                                    {planned ? DAY_EMOJI[planned.dayType] : '😴'}
+                                    {(() => { const Icon = planned ? (DAY_ICON[planned.dayType] ?? Moon) : Moon; return <Icon size={20} /> })()}
                                 </p>
                                 <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
                                     Planned for today
@@ -183,7 +184,7 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
 
                 {sessions.length === 0 ? (
                     <>
-                        <p className="text-xl font-black mt-1 mb-5">No session logged 😴</p>
+                        <p className="text-xl font-black mt-1 mb-5 flex items-center gap-2">No session logged <Moon size={20} /></p>
                         <button
                             onClick={onClose}
                             className="w-full py-3.5 rounded-full text-xs font-black uppercase tracking-widest"
@@ -215,8 +216,8 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
                                             border: `0.5px solid ${sColors?.border ?? 'var(--border)'}`,
                                         }}>
                                         <div>
-                                            <p className="font-black text-sm">
-                                                {s.name} {WORKOUT_EMOJI[s.type]}
+                                            <p className="font-black text-sm flex items-center gap-1.5">
+                                                {s.name} {(() => { const Icon = WORKOUT_ICON[s.type]; return Icon ? <Icon size={14} /> : null })()}
                                             </p>
                                             <p className="text-xs mt-0.5"
                                                style={{ color: sColors?.text ?? '#888', opacity: 0.8 }}>
@@ -227,8 +228,8 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
                                         </div>
                                         <span style={{
                                             color: sColors?.text ?? '#888',
-                                            fontSize: '16px', opacity: 0.7,
-                                        }}>›</span>
+                                            opacity: 0.7, display: 'flex', alignItems: 'center',
+                                        }}><ChevronRight size={16} /></span>
                                     </div>
                                 )
                             })}
@@ -246,43 +247,46 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
             <Handle />
             <div className="mb-4">
                 <DateLabel text={dateStr} />
-                <p className="text-xl font-black mt-1">
-                    {DAY_EMOJI[selectedType]} {DAY_LABEL[selectedType]}
+                <p className="text-xl font-black mt-1 flex items-center gap-1.5">
+                    {(() => { const Icon = DAY_ICON[selectedType] ?? Moon; return <Icon size={20} /> })()} {DAY_LABEL[selectedType]}
                 </p>
             </div>
             <p className="text-xs mb-3" style={{ color: '#aaa' }}>
                 Tap to change your plan for this day.
             </p>
             <div className="flex flex-wrap gap-2 mb-5">
-                {DAY_TYPE_OPTIONS.map(type => (
-                    <button
-                        key={type}
-                        onClick={() => setSelectedType(type)}
-                        className="text-xs font-bold px-3 py-2 rounded-full transition duration-200 active:scale-95"
-                        style={{
-                            background: selectedType === type ? 'var(--pink-light)' : '#FAF7F0',
-                            color: selectedType === type ? 'var(--pink-dark)' : '#888',
-                            border: selectedType === type
-                                ? '1.5px solid var(--pink)'
-                                : '1.5px solid #e8e0d0',
-                            transform: selectedType === type ? 'scale(1.05)' : 'scale(1)',
-                            cursor: 'pointer',
-                        }}>
-                        {DAY_EMOJI[type]} {type}
-                    </button>
-                ))}
+                {DAY_TYPE_OPTIONS.map(type => {
+                    const Icon = DAY_ICON[type] ?? Moon
+                    return (
+                        <button
+                            key={type}
+                            onClick={() => setSelectedType(type)}
+                            className="text-xs font-bold px-3 py-2 rounded-full transition duration-200 active:scale-95 inline-flex items-center gap-1"
+                            style={{
+                                background: selectedType === type ? 'var(--pink-light)' : '#FAF7F0',
+                                color: selectedType === type ? 'var(--pink-dark)' : '#888',
+                                border: selectedType === type
+                                    ? '1.5px solid var(--pink)'
+                                    : '1.5px solid #e8e0d0',
+                                transform: selectedType === type ? 'scale(1.05)' : 'scale(1)',
+                                cursor: 'pointer',
+                            }}>
+                            <Icon size={12} /> {type}
+                        </button>
+                    )
+                })}
             </div>
             <button
                 onClick={handleSave}
                 disabled={saving}
-                className="w-full py-3.5 rounded-full text-xs font-black uppercase tracking-widest transition duration-200 active:scale-95"
+                className="w-full py-3.5 rounded-full text-xs font-black uppercase tracking-widest transition duration-200 active:scale-95 flex items-center justify-center gap-1.5"
                 style={{
                     background: saved ? '#D1FAE5' : 'var(--pink-light)',
                     color: saved ? '#065F46' : 'var(--pink)',
                     border: `1.5px solid ${saved ? '#6EE7B7' : 'var(--pink)'}`,
                     cursor: saving ? 'default' : 'pointer',
                 }}>
-                {saved ? 'Saved ✓' : saving ? 'Saving...' : 'Save Plan'}
+                {saved ? <>Saved <Check size={14} /></> : saving ? 'Saving...' : 'Save Plan'}
             </button>
         </CalendarPopupPortal>
     )

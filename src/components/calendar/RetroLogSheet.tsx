@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { X, Check } from 'lucide-react'
 import { EXERCISE_LIBRARY } from '@/lib/placeholder'
 import { Exercise, DayType, MuscleGroup, Equipment, MovementType } from '@/types'
 import CalendarPopupPortal from './CalendarPopupPortal'
@@ -292,8 +293,8 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
             <div className="flex items-center justify-between mb-1">
                 <p className="font-black" style={{ fontSize: '17px' }}>Log workout</p>
                 <button onClick={onClose}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: '20px', lineHeight: 1, width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    ×
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <X size={20} />
                 </button>
             </div>
             <div className="flex items-center justify-between mb-4">
@@ -330,8 +331,8 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
                                     <p className="text-xs" style={{ color: 'var(--muted)' }}>{ex.muscleGroup}</p>
                                 </div>
                                 <button onClick={() => removeExercise(ex.id)}
-                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: '18px', lineHeight: 1 }}>
-                                    ×
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex', alignItems: 'center' }}>
+                                    <X size={18} />
                                 </button>
                             </div>
 
@@ -464,8 +465,8 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
                                         )}
                                         {ex.sets.length > 1 && (
                                             <button onClick={() => removeSet(ex.id, sIdx)}
-                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: '16px', lineHeight: 1, width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                ×
+                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                <X size={16} />
                                             </button>
                                         )}
                                     </div>
@@ -531,8 +532,8 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
                                         {ex.primaryMuscle}{w ? ` · ${w} lbs` : ''}
                                     </p>
                                 </div>
-                                <span style={{ color: added ? 'var(--muted)' : 'var(--pink)', fontSize: '20px', fontWeight: 900, flexShrink: 0 }}>
-                                    {added ? '✓' : '+'}
+                                <span style={{ color: added ? 'var(--muted)' : 'var(--pink)', fontSize: '20px', fontWeight: 900, flexShrink: 0, display: 'flex' }}>
+                                    {added ? <Check size={18} /> : '+'}
                                 </span>
                             </button>
                         )

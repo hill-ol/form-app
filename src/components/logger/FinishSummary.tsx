@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Loader2, TriangleAlert, PartyPopper, Sparkles, RefreshCw } from 'lucide-react'
 import { ActiveExercise } from '@/lib/sessionUtils'
 import { saveSession } from '@/lib/db'
 import { useBottomNavVisibility } from '@/components/layout/BottomNavVisibility'
@@ -147,8 +148,10 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
 
             <div key={saving ? 'saving' : 'done'} className="text-center mb-8"
                  style={{ animation: 'cardIn 0.4s var(--motion-ease-out) both' }}>
-                <p className="text-5xl mb-3">
-                    {saving ? '⏳' : error ? '⚠️' : '🎉'}
+                <p className="text-5xl mb-3 flex items-center justify-center">
+                    {saving ? <Loader2 size={44} className="animate-spin" style={{ color: 'var(--pink)' }} />
+                        : error ? <TriangleAlert size={44} style={{ color: '#DC2626' }} />
+                            : <PartyPopper size={44} style={{ color: 'var(--pink)' }} />}
                 </p>
                 <p className="text-3xl font-black tracking-tight mb-1">
                     {saving ? 'Saving...' : error ? 'Session logged locally' : 'Session done.'}
@@ -182,9 +185,9 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                 <div className="rounded-2xl p-4 mb-4"
                      style={{ background: 'var(--pink-light)', border: '0.5px solid #f0b8d0' }}>
                     <div className="flex justify-between items-center mb-1">
-                        <p className="text-xs font-bold uppercase tracking-widest"
+                        <p className="text-xs font-bold uppercase tracking-widest flex items-center gap-1"
                            style={{ color: 'var(--pink-dark)', fontSize: '10px' }}>
-                            ✨ AI Coach
+                            <Sparkles size={11} /> AI Coach
                         </p>
                         {!coachInsight && !coachLoading && (
                             <button
@@ -199,7 +202,7 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                                 onClick={fetchCoachInsight}
                                 className="text-xs font-bold px-2 py-1 transition-all active:scale-95"
                                 style={{ background: 'transparent', color: 'var(--pink-dark)', border: 'none', cursor: 'pointer', opacity: 0.7 }}>
-                                ↻ refresh
+                                <span className="inline-flex items-center gap-1"><RefreshCw size={11} /> refresh</span>
                             </button>
                         )}
                     </div>

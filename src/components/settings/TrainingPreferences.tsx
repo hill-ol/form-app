@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { Check } from 'lucide-react'
 
 interface ToggleProps {
     value: boolean
@@ -117,8 +118,9 @@ export default function TrainingPreferences() {
                         padding: '6px 14px', fontSize: '11px', border: 'none', cursor: 'pointer',
                         background: saved ? '#D1FAE5' : 'var(--pink)',
                         color: saved ? '#065F46' : '#fff',
+                        display: 'inline-flex', alignItems: 'center', gap: '4px',
                     }}>
-                    {saved ? 'Saved ✓' : 'Save'}
+                    {saved ? <>Saved <Check size={12} /></> : 'Save'}
                 </button>
             </div>
 

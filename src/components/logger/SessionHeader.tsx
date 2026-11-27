@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { LucideIcon, Maximize, Timer } from 'lucide-react'
 import { SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
 interface Props {
     dayName: string
+    DayIcon?: LucideIcon
     restTimerOn: boolean
     onToggleTimer: () => void
     onFinish: () => void
     onFocus?: () => void
 }
 
-export default function SessionHeader({ dayName, restTimerOn, onToggleTimer, onFinish, onFocus }: Props) {
+export default function SessionHeader({ dayName, DayIcon, restTimerOn, onToggleTimer, onFinish, onFocus }: Props) {
     const [elapsed, setElapsed] = useState(() => {
         const start = parseInt(sessionStorage.getItem(SESSION_START_STORAGE_KEY) ?? '0')
         return start > 0 ? Math.floor((Date.now() - start) / 1000) : 0
@@ -34,17 +36,18 @@ export default function SessionHeader({ dayName, restTimerOn, onToggleTimer, onF
                        style={{ color: 'rgba(255,255,255,0.7)', fontSize: '10px' }}>
                         Active session
                     </p>
-                    <p className="text-xl font-black" style={{ color: '#fff', letterSpacing: '-0.02em' }}>
+                    <p className="text-xl font-black flex items-center gap-1.5" style={{ color: '#fff', letterSpacing: '-0.02em' }}>
                         {dayName}
+                        {DayIcon && <DayIcon size={18} />}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     {onFocus && (
                         <button
                             onClick={onFocus}
-                            className="text-xs font-black rounded-full px-3 py-2 transition-all active:scale-95"
-                            style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '16px', lineHeight: 1 }}>
-                            ⛶
+                            className="flex items-center justify-center rounded-full transition-all active:scale-95"
+                            style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', border: 'none', cursor: 'pointer', width: '32px', height: '32px' }}>
+                            <Maximize size={16} />
                         </button>
                     )}
                     <button
@@ -61,7 +64,7 @@ export default function SessionHeader({ dayName, restTimerOn, onToggleTimer, onF
 
             <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
-                    <span style={{ fontSize: '13px' }}>⏱</span>
+                    <Timer size={14} style={{ color: '#fff' }} />
                     <span className="font-black" style={{ color: '#fff', fontSize: '14px' }}>{display}</span>
                 </div>
                 <div style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.3)' }} />

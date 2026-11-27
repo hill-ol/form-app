@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react'
 import TopNav from '@/components/layout/TopNav'
 import CalendarGrid from '@/components/calendar/CalendarGrid'
 import AddWorkoutSheet from '@/components/calendar/AddWorkoutSheet'
@@ -105,8 +106,8 @@ export default function CalendarPage() {
                             <button
                                 onClick={prevMonth}
                                 className="flex items-center justify-center rounded-full transition active:scale-95"
-                                style={{ width: '36px', height: '36px', color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px' }}>
-                                ‹
+                                style={{ width: '36px', height: '36px', color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer' }}>
+                                <ChevronLeft size={20} />
                             </button>
                             <span className="font-black tracking-tight" style={{ fontSize: '18px' }}>
                                 {monthLabel} <span style={{ color: 'var(--muted)', fontWeight: 700, fontSize: '14px' }}>{year}</span>
@@ -114,29 +115,27 @@ export default function CalendarPage() {
                             <button
                                 onClick={nextMonth}
                                 className="flex items-center justify-center rounded-full transition active:scale-95"
-                                style={{ width: '36px', height: '36px', color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px' }}>
-                                ›
+                                style={{ width: '36px', height: '36px', color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer' }}>
+                                <ChevronRight size={20} />
                             </button>
                         </div>
                         {/* Controls */}
                         <div className="flex items-center gap-2">
                             <div className="flex rounded-full overflow-hidden"
                                  style={{ border: '1px solid var(--border)', background: 'var(--cream)' }}>
-                                {([['calendar', '⊞'], ['list', '≡']] as const).map(([v, icon]) => (
+                                {([['calendar', LayoutGrid], ['list', List]] as const).map(([v, Icon]) => (
                                     <button
                                         key={v}
                                         onClick={() => setView(v)}
-                                        className="font-bold transition-all"
+                                        className="font-bold transition-all flex items-center justify-center"
                                         style={{
                                             padding: '8px 12px',
-                                            fontSize: '15px',
-                                            lineHeight: 1,
                                             background: view === v ? 'var(--pink)' : 'transparent',
                                             color: view === v ? '#fff' : 'var(--muted)',
                                             border: 'none',
                                             cursor: 'pointer',
                                         }}>
-                                        {icon}
+                                        <Icon size={16} />
                                     </button>
                                 ))}
                             </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { Check } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface Props {
@@ -51,8 +52,8 @@ export default function RestTimer({ seconds, onComplete, onSkip }: Props) {
                    style={{ color: 'var(--pink)', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
                     {display}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-                    Set logged ✓
+                <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: 'var(--muted)' }}>
+                    Set logged <Check size={11} />
                 </p>
             </div>
             <div className="flex items-center gap-3">

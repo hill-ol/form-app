@@ -1,10 +1,12 @@
+import { LucideIcon, Dumbbell, Footprints, Activity, Flower2, PersonStanding, Moon, Meh, Smile, BicepsFlexed, Flame } from 'lucide-react'
+
 // Shared day-type / mood display constants. Previously copy-pasted (with
 // occasional drift, e.g. "Rest" vs "Rest Day") across ~10 components — this
 // is the single source of truth now.
 
-export const DAY_EMOJI: Record<string, string> = {
-    push: '🏋️', pull: '🏋️', legs: '🦵',
-    cardio: '🏃', yoga: '🧘', 'full body': '🤸', rest: '😴',
+export const DAY_ICON: Record<string, LucideIcon> = {
+    push: Dumbbell, pull: Dumbbell, legs: Footprints,
+    cardio: Activity, yoga: Flower2, 'full body': PersonStanding, rest: Moon,
 }
 
 export const DAY_LABEL: Record<string, string> = {
@@ -21,8 +23,8 @@ export const ALL_DAY_TYPES = [...WORKOUT_DAY_TYPES, 'rest'] as const
 // Exercise-library filter chips: workout day types plus an "all" option.
 export const EXERCISE_FILTER_DAY_TYPES = ['all', ...WORKOUT_DAY_TYPES] as const
 
-// Indexed 0-4 for mood level 1-5 (i.e. access as MOOD_EMOJI[mood - 1]).
-export const MOOD_EMOJI = ['😴', '😐', '🙂', '💪', '🔥']
+// Indexed 0-4 for mood level 1-5 (i.e. access as MOOD_ICON[mood - 1]).
+export const MOOD_ICON: LucideIcon[] = [Moon, Meh, Smile, BicepsFlexed, Flame]
 
 // sessionStorage keys for the in-progress workout session, shared between
 // log/page.tsx (writer), ActiveSessionBanner (reader), SessionHeader and

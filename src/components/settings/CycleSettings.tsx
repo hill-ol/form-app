@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { Droplet, Check } from 'lucide-react'
 import { getCyclePhaseFromLogs, findCycleStarts, PHASE_META } from '@/lib/cycleUtils'
 import { localDateString } from '@/lib/dateUtils'
 
@@ -174,7 +175,7 @@ export default function CycleSettings() {
                 {meta && (
                     <div className="flex items-center gap-1.5 rounded-full px-3 py-1.5"
                          style={{ background: `${meta.color}15`, border: `1px solid ${meta.color}35` }}>
-                        <span style={{ fontSize: '14px' }}>{meta.emoji}</span>
+                        <meta.icon size={14} />
                         <span className="font-black" style={{ fontSize: '11px', color: meta.color }}>{meta.label}</span>
                     </div>
                 )}
@@ -193,8 +194,9 @@ export default function CycleSettings() {
                             background: isOnPeriodToday ? 'var(--pink)' : 'var(--cream)',
                             color: isOnPeriodToday ? '#fff' : 'var(--muted)',
                             cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                         }}>
-                        {isOnPeriodToday ? '🩸 Logged for today ✓' : "+ I'm on my period today"}
+                        {isOnPeriodToday ? <><Droplet size={14} /> Logged for today <Check size={14} /></> : "+ I'm on my period today"}
                     </button>
                 </div>
 
@@ -298,7 +300,7 @@ alter table period_logs disable row level security;`}
                         {meta && (
                             <div className="flex items-start gap-2.5 rounded-xl px-3 py-2.5"
                                  style={{ background: `${meta.color}10`, border: `1px solid ${meta.color}30` }}>
-                                <span style={{ fontSize: '18px', lineHeight: 1.4 }}>{meta.emoji}</span>
+                                <meta.icon size={18} style={{ flexShrink: 0 }} />
                                 <div>
                                     <p className="font-bold" style={{ fontSize: '12px', color: meta.color }}>
                                         {meta.label} phase · day {info.dayInCycle}

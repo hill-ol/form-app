@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { Sparkles } from 'lucide-react'
 import { linearRegression, pearsonCorrelation, describeCorrelation } from '@/lib/progressUtils'
 import { ScatterPoint as ProgressScatterPoint } from '@/lib/progressData'
 
@@ -83,7 +84,9 @@ export default function SleepVsPerformance({ scatterData }: Props) {
                                 if (tooltip.opacity === 0) { el.style.opacity = '0'; return }
                                 const item = tooltip.dataPoints?.[0]
                                 if (!item || item.datasetIndex !== 0) { el.style.opacity = '0'; return }
-                                el.innerHTML = `<div style="font-size:11px;color:#aaa;margin-bottom:2px;">😴 ${item.parsed.x}h sleep</div><div style="font-size:13px;font-weight:900;color:#E8417A;">${item.parsed.y} lbs</div>`
+                                // Plain text — this is Chart.js's own canvas-rendered tooltip DOM,
+                                // which can't render a React icon component.
+                                el.innerHTML = `<div style="font-size:11px;color:#aaa;margin-bottom:2px;">${item.parsed.x}h sleep</div><div style="font-size:13px;font-weight:900;color:#E8417A;">${item.parsed.y} lbs</div>`
                                 const rect = chart.canvas.getBoundingClientRect()
                                 el.style.opacity = '1'
                                 el.style.left = rect.left + tooltip.caretX - el.offsetWidth / 2 + 'px'
@@ -154,8 +157,8 @@ export default function SleepVsPerformance({ scatterData }: Props) {
             )}
             {pct !== null && (
                 <div className="rounded-2xl p-3 mt-3" style={{ background: 'var(--pink-light)' }}>
-                    <p className="font-bold uppercase tracking-widest mb-1"
-                       style={{ fontSize: '9px', color: 'var(--pink-dark)' }}>✨ AI insight</p>
+                    <p className="font-bold uppercase tracking-widest mb-1 flex items-center gap-1"
+                       style={{ fontSize: '9px', color: 'var(--pink-dark)' }}><Sparkles size={10} /> AI insight</p>
                     <p className="leading-relaxed" style={{ fontSize: '11px', color: '#444' }}>
                         You lift{' '}
                         <span className="font-black" style={{ color: 'var(--pink)' }}>

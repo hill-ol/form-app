@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Sparkles, RefreshCw } from 'lucide-react'
 import { getCache, setCache, getCacheKey } from '@/lib/coachCache'
 
 interface Props {
@@ -46,9 +47,9 @@ export default function AiRecapCard({
         <div className="rounded-2xl p-4 mb-3"
              style={{ background: 'var(--pink-light)', border: '0.5px solid #f0b8d0' }}>
             <div className="flex justify-between items-center mb-2">
-                <p className="font-bold uppercase tracking-widest"
+                <p className="font-bold uppercase tracking-widest flex items-center gap-1"
                    style={{ fontSize: '10px', color: 'var(--pink-dark)' }}>
-                    ✨ AI Weekly Recap
+                    <Sparkles size={11} /> AI Weekly Recap
                 </p>
                 {!insight && !loading && (
                     <button
@@ -69,7 +70,7 @@ export default function AiRecapCard({
                             background: 'transparent', color: 'var(--pink-dark)',
                             border: 'none', cursor: 'pointer', opacity: 0.7,
                         }}>
-                        ↻ refresh
+                        <span className="inline-flex items-center gap-1"><RefreshCw size={11} /> refresh</span>
                     </button>
                 )}
             </div>

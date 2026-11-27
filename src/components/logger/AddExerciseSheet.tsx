@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { EXERCISE_LIBRARY } from '@/lib/placeholder'
 import { Exercise, DayType, MuscleGroup, Equipment, MovementType } from '@/types'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
@@ -154,8 +155,8 @@ export default function AddExerciseSheet({ currentDayType, onAdd, onClose }: Pro
                 <div className="flex items-center gap-2 mb-4">
                     <button
                         onClick={() => setCreatingNew(false)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', color: 'var(--muted)', padding: 0 }}>
-                        ←
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: 0, display: 'flex' }}>
+                        <ArrowLeft size={16} />
                     </button>
                     <p className="text-lg font-black">New exercise</p>
                 </div>
@@ -375,7 +376,7 @@ export default function AddExerciseSheet({ currentDayType, onAdd, onClose }: Pro
                         <p className="text-sm font-bold" style={{ color: 'var(--pink)' }}>+ Create custom exercise</p>
                         <p className="text-xs" style={{ color: 'var(--muted)' }}>Add something not in the library</p>
                     </div>
-                    <span style={{ color: 'var(--pink)', fontSize: '16px' }}>→</span>
+                    <ArrowRight size={16} style={{ color: 'var(--pink)' }} />
                 </div>
             </div>
         </CalendarPopupPortal>

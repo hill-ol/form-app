@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { Check } from 'lucide-react'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
-import { MOOD_EMOJIS } from '@/lib/progressUtils'
+import { MOOD_ICONS } from '@/lib/progressUtils'
 
 interface Props { onClose: () => void }
 
@@ -119,21 +120,25 @@ export default function SleepLogSheet({ onClose }: Props) {
                     How did you feel this morning?
                 </p>
                 <div className="flex gap-2">
-                    {([1, 2, 3, 4, 5] as const).map(level => (
-                        <button
-                            key={level}
-                            onClick={() => setMood(level)}
-                            className="flex-1 py-2 rounded-full text-lg transition-all active:scale-95"
-                            style={{
-                                border: mood === level
-                                    ? '2px solid var(--pink)'
-                                    : '1.5px solid var(--border)',
-                                background: mood === level ? 'var(--pink-light)' : 'var(--cream)',
-                                cursor: 'pointer',
-                            }}>
-                            {MOOD_EMOJIS[level]}
-                        </button>
-                    ))}
+                    {([1, 2, 3, 4, 5] as const).map(level => {
+                        const MoodIcon = MOOD_ICONS[level]
+                        return (
+                            <button
+                                key={level}
+                                onClick={() => setMood(level)}
+                                className="flex-1 py-2 rounded-full flex items-center justify-center transition-all active:scale-95"
+                                style={{
+                                    border: mood === level
+                                        ? '2px solid var(--pink)'
+                                        : '1.5px solid var(--border)',
+                                    background: mood === level ? 'var(--pink-light)' : 'var(--cream)',
+                                    cursor: 'pointer',
+                                    color: mood === level ? 'var(--pink)' : '#aaa',
+                                }}>
+                                <MoodIcon size={18} />
+                            </button>
+                        )
+                    })}
                 </div>
             </div>
 
@@ -144,7 +149,7 @@ export default function SleepLogSheet({ onClose }: Props) {
                     background: saved ? '#aaa' : 'var(--pink)',
                     color: '#fff', border: 'none', cursor: 'pointer',
                 }}>
-                {saved ? 'Saved ✓' : 'Save Sleep Log'}
+                {saved ? <span className="inline-flex items-center gap-1.5">Saved <Check size={14} /></span> : 'Save Sleep Log'}
             </button>
         </CalendarPopupPortal>
     )

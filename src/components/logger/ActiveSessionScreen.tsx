@@ -1,6 +1,7 @@
 'use client'
 
 import { MutableRefObject } from 'react'
+import { LucideIcon } from 'lucide-react'
 import { Exercise } from '@/types'
 import { ActiveExercise } from '@/lib/sessionUtils'
 import { DragGeometry } from '@/hooks/useDragReorder'
@@ -13,7 +14,7 @@ import TopNav from '@/components/layout/TopNav'
 
 interface Props {
     dayLabel: string
-    dayEmoji: string
+    DayIcon: LucideIcon
     restTimerOn: boolean
     onToggleTimer: () => void
     onFinish: () => void
@@ -43,7 +44,7 @@ interface Props {
 }
 
 export default function ActiveSessionScreen({
-    dayLabel, dayEmoji, restTimerOn, onToggleTimer, onFinish,
+    dayLabel, DayIcon, restTimerOn, onToggleTimer, onFinish,
     restActive, restKey, restDuration, onRestEnd,
     exercises, draggingIdx, hoverIdx, dragInitialRef, cardRefs, ghostRef, onDragStart,
     onUpdateExercise, onRemoveExercise, onSetComplete, onMoveExercise, onAddExerciseClick,
@@ -53,7 +54,8 @@ export default function ActiveSessionScreen({
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--cream)' }}>
             <TopNav/>
             <SessionHeader
-                dayName={`${dayLabel} ${dayEmoji}`}
+                dayName={dayLabel}
+                DayIcon={DayIcon}
                 restTimerOn={restTimerOn}
                 onToggleTimer={onToggleTimer}
                 onFinish={onFinish}

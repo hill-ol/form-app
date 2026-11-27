@@ -10,7 +10,8 @@ import { ActiveExercise, createExercise } from '@/lib/sessionUtils'
 import FinishSummary from '@/components/logger/FinishSummary'
 import PreSessionScreen from '@/components/logger/PreSessionScreen'
 import ActiveSessionScreen from '@/components/logger/ActiveSessionScreen'
-import { DAY_EMOJI, DAY_LABEL, SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
+import { Dumbbell } from 'lucide-react'
+import { DAY_ICON, DAY_LABEL, SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
 type Screen = 'pre' | 'active' | 'done'
 
@@ -86,7 +87,7 @@ export default function LogPage() {
     }
 
     const dayLabel = DAY_LABEL[selectedDayType] ?? 'Workout'
-    const dayEmoji = DAY_EMOJI[selectedDayType] ?? '🏋️'
+    const DayIcon = DAY_ICON[selectedDayType] ?? Dumbbell
 
     const { coachInsight, coachLoading, fetchCoachInsight, resetCoachInsight } = useCoachInsight(dayLabel)
     const { draggingIdx, hoverIdx, cardRefs, ghostRef, dragInitialRef, startDrag } = useDragReorder(setExercises)
@@ -220,7 +221,7 @@ export default function LogPage() {
         return (
             <ActiveSessionScreen
                 dayLabel={dayLabel}
-                dayEmoji={dayEmoji}
+                DayIcon={DayIcon}
                 restTimerOn={restTimerOn}
                 onToggleTimer={handleToggleTimer}
                 onFinish={finishSession}
@@ -254,7 +255,7 @@ export default function LogPage() {
     return (
         <PreSessionScreen
             dayLabel={dayLabel}
-            dayEmoji={dayEmoji}
+            DayIcon={DayIcon}
             selectedDayType={selectedDayType}
             exercises={exercises}
             exercisesLoading={exercisesLoading}
