@@ -22,8 +22,8 @@ export default function SleepChart({ sleepData }: Props) {
 
     useEffect(() => {
         async function init() {
-            const { Chart, registerables } = await import('chart.js')
-            Chart.register(...registerables)
+            const { getChart } = await import('@/lib/chartSetup')
+            const Chart = getChart()
             const ctx = canvasRef.current
             if (!ctx) return
             if (chartRef.current) (chartRef.current as { destroy: () => void }).destroy()

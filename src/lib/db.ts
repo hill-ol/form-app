@@ -10,7 +10,6 @@ import {
     ExerciseLogRow,
     ExerciseLogWithSession,
     SleepLogRow,
-    SetLogWithExerciseAndSession,
     ExerciseLogWithSessionDate,
     TrainingPreferencesRow,
     ExerciseLibraryRow,
@@ -463,73 +462,34 @@ export async function getPersonalRecords(): Promise<{
     date: string
 }[]> {
     const { data, error } = await supabase
-        .from('set_logs')
-        .select(`
-      weight_lbs,
-      exercise_logs!inner(exercise_name, exercise_id, workout_sessions!inner(date)),
-      created_at
-    `)
-        .not('weight_lbs', 'is', null)
-        .order('weight_lbs', { ascending: false })
-
+        .from('personal_records_view')
+        .select('*')
+        .order('weight', { ascending: false })
+        .limit(6)
     if (error) return []
-
-    const prs: Record<string, { exercise: string; weight: number; date: string }> = {}
-
-    for (const row of (data ?? []) as unknown as SetLogWithExerciseAndSession[]) {
-        const name = row.exercise_logs.exercise_name
-        if (!prs[name] || row.weight_lbs > prs[name].weight) {
-            prs[name] = {
-                exercise: name,
-                weight: row.weight_lbs,
-                date: parseLocalDate(row.exercise_logs.workout_sessions.date).toLocaleDateString('en-US', {
-                    month: 'short', day: 'numeric',
-                }),
-            }
-        }
-    }
-
-    return Object.values(prs)
-        .sort((a, b) => b.weight - a.weight)
-        .slice(0, 6)
+    return (data ?? []).map((row: { exercise: string; weight: number; date: string }) => ({
+        exercise: row.exercise,
+        weight: row.weight,
+        date: parseLocalDate(row.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    }))
 }
 
 export async function getHoldPersonalRecords(): Promise<{
     exercise: string; weight: number; date: string; duration: number; isHold: true
 }[]> {
     const { data, error } = await supabase
-        .from('set_logs')
-        .select(`
-            duration_seconds,
-            exercise_logs!inner(exercise_name, workout_sessions!inner(date)),
-            created_at
-        `)
-        .not('duration_seconds', 'is', null)
-        .order('duration_seconds', { ascending: false })
-
+        .from('hold_personal_records_view')
+        .select('*')
+        .order('duration', { ascending: false })
+        .limit(4)
     if (error) return []
-
-    const prs: Record<string, { exercise: string; weight: number; date: string; duration: number; isHold: true }> = {}
-
-    for (const row of (data ?? []) as unknown as SetLogWithExerciseAndSession[]) {
-        const name = row.exercise_logs.exercise_name
-        const dur = row.duration_seconds as number
-        if (!prs[name] || dur > prs[name].duration) {
-            prs[name] = {
-                exercise: name,
-                weight: 0,
-                duration: dur,
-                isHold: true,
-                date: parseLocalDate(row.exercise_logs.workout_sessions.date).toLocaleDateString('en-US', {
-                    month: 'short', day: 'numeric',
-                }),
-            }
-        }
-    }
-
-    return Object.values(prs)
-        .sort((a, b) => b.duration - a.duration)
-        .slice(0, 4)
+    return (data ?? []).map((row: { exercise: string; duration: number; date: string }) => ({
+        exercise: row.exercise,
+        weight: 0,
+        duration: row.duration,
+        isHold: true as const,
+        date: parseLocalDate(row.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    }))
 }
 
 export async function saveDayOverride(
@@ -580,14 +540,18 @@ export interface DayTypeExercise {
     display_order: number
 }
 
+const dayTypeTemplatesCache = new ModuleCache<DayTypeExercise[]>()
+
 export async function getDayTypeTemplates(): Promise<DayTypeExercise[]> {
-    const { data, error } = await supabase
-        .from('day_type_templates')
-        .select('*')
-        .order('day_type')
-        .order('display_order')
-    if (error) return []
-    return (data ?? []) as DayTypeExercise[]
+    return dayTypeTemplatesCache.get(async () => {
+        const { data, error } = await supabase
+            .from('day_type_templates')
+            .select('*')
+            .order('day_type')
+            .order('display_order')
+        if (error) return []
+        return (data ?? []) as DayTypeExercise[]
+    })
 }
 
 export async function saveDayTypeTemplate(exercises: DayTypeExercise[]): Promise<void> {
@@ -596,6 +560,7 @@ export async function saveDayTypeTemplate(exercises: DayTypeExercise[]): Promise
         .from('day_type_templates')
         .upsert(exercises, { onConflict: 'day_type,exercise_id' })
     if (error) throw error
+    dayTypeTemplatesCache.invalidate()
 }
 
 export async function deleteDayTypeExercise(dayType: string, exerciseId: string): Promise<void> {
@@ -605,6 +570,7 @@ export async function deleteDayTypeExercise(dayType: string, exerciseId: string)
         .eq('day_type', dayType)
         .eq('exercise_id', exerciseId)
     if (error) throw error
+    dayTypeTemplatesCache.invalidate()
 }
 
 export async function getSessionById(sessionId: string): Promise<WorkoutSessionWithExercises | null> {
@@ -698,9 +664,12 @@ export async function getPeriodLogs(): Promise<string[]> {
     const { data, error } = await supabase
         .from('period_logs')
         .select('date')
-        .order('date', { ascending: true })
+        .order('date', { ascending: false })
+        .limit(730)
     if (error) throw error
-    return (data ?? []).map((r: { date: string }) => r.date)
+    return (data ?? [])
+        .map((r: { date: string }) => r.date)
+        .sort((a, b) => a.localeCompare(b))
 }
 
 export async function logPeriodDay(date: string): Promise<void> {

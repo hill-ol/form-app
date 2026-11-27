@@ -145,6 +145,34 @@ create table if not exists period_logs (
   created_at timestamptz not null default now()
 );
 
+-- ── personal-records views ─────────────────────────────────────────────
+-- One row per exercise: its all-time best set and when it happened.
+-- Collapses what used to be a full-table scan over set_logs into a lookup
+-- bounded by the number of distinct exercises, not the number of sets ever logged.
+create or replace view personal_records_view as
+select distinct on (el.exercise_name)
+    el.exercise_name as exercise,
+    sl.weight_lbs as weight,
+    ws.date as date
+from set_logs sl
+    join exercise_logs el on el.id = sl.exercise_log_id
+    join workout_sessions ws on ws.id = el.session_id
+where sl.weight_lbs is not null
+order by el.exercise_name, sl.weight_lbs desc, sl.created_at desc;
+
+create or replace view hold_personal_records_view as
+select distinct on (el.exercise_name)
+    el.exercise_name as exercise,
+    sl.duration_seconds as duration,
+    ws.date as date
+from set_logs sl
+    join exercise_logs el on el.id = sl.exercise_log_id
+    join workout_sessions ws on ws.id = el.session_id
+where sl.duration_seconds is not null
+order by el.exercise_name, sl.duration_seconds desc, sl.created_at desc;
+
+grant select on personal_records_view, hold_personal_records_view to web_anon;
+
 -- ── RLS: this app has no auth, so every table is fully open to the anon
 --   connection role below. Matches the existing period_logs convention.
 alter table sleep_logs           disable row level security;
