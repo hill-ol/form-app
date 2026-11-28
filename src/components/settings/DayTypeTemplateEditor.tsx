@@ -164,7 +164,7 @@ export default function DayTypeTemplateEditor() {
             <div className="px-4 py-4" style={{ borderBottom: '0.5px solid var(--border)' }}>
                 <p className="font-black" style={{ fontSize: '15px' }}>Workout Templates</p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-                    Set default exercises per day type — pre-fills when you start or log a session
+                    Set default exercises per day type
                 </p>
             </div>
 

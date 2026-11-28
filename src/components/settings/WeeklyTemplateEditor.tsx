@@ -69,7 +69,7 @@ export default function WeeklyTemplateEditor() {
                 <div>
                     <p className="font-black" style={{ fontSize: '14px' }}>Weekly template</p>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-                        Your default split — override any day from the calendar
+                        Your default split - override any day from the calendar
                     </p>
                 </div>
                 <button
