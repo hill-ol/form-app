@@ -32,11 +32,11 @@ function saveSession(screen: Screen, dayType: string, exercises: ActiveExercise[
 }
 
 export default function LogPage() {
-    const saved = typeof window !== 'undefined' ? loadSavedSession() : null
+    const savedRef = useRef<{ screen: Screen; dayType: string; exercises: ActiveExercise[] } | null>(null)
 
-    const [screen, setScreenState] = useState<Screen>(saved?.screen ?? 'pre')
-    const [selectedDayType, setSelectedDayType] = useState<string>(saved?.dayType ?? 'push')
-    const [exercises, setExercisesState] = useState<ActiveExercise[]>(saved?.exercises ?? [])
+    const [screen, setScreenState] = useState<Screen>('pre')
+    const [selectedDayType, setSelectedDayType] = useState<string>('push')
+    const [exercises, setExercisesState] = useState<ActiveExercise[]>([])
     const [showAddSheet, setShowAddSheet] = useState(false)
     const [restTimerOn, setRestTimerOn] = useState(false)
     const [restActive, setRestActive] = useState(false)
@@ -61,13 +61,35 @@ export default function LogPage() {
         dayTypeRef.current = selectedDayType
     })
 
+    // Runs once, client-only, after hydration — reading sessionStorage during
+    // the initial render (even guarded by `typeof window`) gives SSR and the
+    // first client render different output, which is a hydration mismatch.
+    // This corrects state right after mount instead, which is just a normal
+    // re-render. savedRef is populated here, before useSessionExercises's own
+    // effect runs (hooks' effects fire in declaration order within a commit),
+    // so that hook still sees the resumed session in time to skip its fetch.
+    useEffect(() => {
+        const saved = loadSavedSession()
+        savedRef.current = saved
+        if (saved) {
+            // Intentional: this *is* the hydration-safe way to apply sessionStorage
+            // state — it can only be read client-side, so correcting React state
+            // from it necessarily means a post-mount effect + setState, not a
+            // render-time computation.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setScreenState(saved.screen)
+            setSelectedDayType(saved.dayType)
+            setExercisesState(saved.exercises)
+        }
+    }, [])
+
     async function finishSession() {
         try {
             const { getTodayCheckin } = await import('@/lib/db')
             const mood = await getTodayCheckin()
             setSessionMood(mood ?? undefined)
         } catch {
-            // no today's checkin available — FinishSummary just saves with no mood
+            // no today's checkin available, FinishSummary just saves with no mood
         }
         const savedStart = parseInt(sessionStorage.getItem(SESSION_START_STORAGE_KEY) ?? '0')
         const rawStart = startTime || savedStart
@@ -91,10 +113,10 @@ export default function LogPage() {
 
     const { coachInsight, coachLoading, fetchCoachInsight, resetCoachInsight } = useCoachInsight(dayLabel)
     const { draggingIdx, hoverIdx, cardRefs, ghostRef, dragInitialRef, startDrag } = useDragReorder(setExercises)
-    const { exercisesLoading } = useSessionExercises(selectedDayType, saved, setExercises)
+    const { exercisesLoading } = useSessionExercises(selectedDayType, savedRef, setExercises)
 
     useEffect(() => {
-        const resuming = saved?.screen === 'active'
+        const resuming = savedRef.current?.screen === 'active'
         async function loadPreferences() {
             try {
                 const { getPreferences, getWeeklyTemplate } = await import('@/lib/db')
@@ -120,7 +142,7 @@ export default function LogPage() {
     }, [startTime])
 
     useEffect(() => {
-        if (saved?.screen === 'active') return
+        if (savedRef.current?.screen === 'active') return
         async function loadDuration() {
             try {
                 const { getLastSessionByDayType } = await import('@/lib/db')

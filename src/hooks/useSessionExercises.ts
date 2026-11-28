@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, MutableRefObject } from 'react'
 import { ActiveExercise } from '@/lib/sessionUtils'
 import {
     buildExercisesForDayType,
@@ -20,15 +20,23 @@ interface SavedSession {
 // otherwise a placeholder-library fallback.
 export function useSessionExercises(
     selectedDayType: string,
-    saved: SavedSession | null,
+    savedRef: MutableRefObject<SavedSession | null>,
     setExercises: (updater: ActiveExercise[] | ((prev: ActiveExercise[]) => ActiveExercise[])) => void
 ) {
-    const [exercisesLoading, setExercisesLoading] = useState(!saved?.exercises?.length)
+    // Starts true unconditionally — savedRef isn't populated yet on the very
+    // first render (LogPage's mount effect that fills it hasn't run), so
+    // reading it here would always see null regardless of whether we're
+    // actually resuming. The effect below corrects it once savedRef is live.
+    const [exercisesLoading, setExercisesLoading] = useState(true)
 
     useEffect(() => {
         // exercisesLoading is only ever read by the 'pre' screen, so there's
-        // nothing to load or flag when resuming a saved active session.
-        if (saved?.screen === 'active') return
+        // nothing to load when resuming a saved active session — just stop
+        // showing the loading skeleton.
+        if (savedRef.current?.screen === 'active') {
+            setExercisesLoading(false)
+            return
+        }
 
         let cancelled = false
 

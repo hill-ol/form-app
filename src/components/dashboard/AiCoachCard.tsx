@@ -26,7 +26,7 @@ export default function AiCoachCard({ context = {} }: Props) {
                     setInsight(saved)
                     setCache(cacheKey, saved)
                 }
-            } catch { /* silently skip — DB miss is fine */ }
+            } catch { /* silently skip, DB miss is fine */ }
         }
         loadFromDb()
     }, [])
