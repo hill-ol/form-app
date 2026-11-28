@@ -5,7 +5,7 @@ import {
     getHoldPersonalRecords,
     getCurrentStreak,
 } from './db'
-import { parseLocalDate } from './dateUtils'
+import { localDateString, parseLocalDate} from './dateUtils'
 import { WorkoutSessionWithExercises, SleepLogRow } from './dbTypes'
 
 export interface ProgressStats {
@@ -111,39 +111,55 @@ export async function loadProgressData(): Promise<ProgressData> {
 }
 
 export function buildWeeklyWorkouts(sessions: WorkoutSessionWithExercises[]): WeeklyWorkoutPoint[] {
-    const weeks: Record<string, { count: number; date: Date }> = {}
+    if (sessions.length === 0) return []
+
+    const counts: Record<string, number> = {}
     sessions.forEach(s => {
         const d = parseLocalDate(s.date)
         const weekStart = new Date(d)
         weekStart.setDate(d.getDate() - d.getDay())
-        const key = weekStart.toISOString().slice(0, 10)
-        if (!weeks[key]) weeks[key] = { count: 0, date: weekStart }
-        weeks[key].count++
+        const key = localDateString(weekStart)
+        counts[key] = (counts[key] ?? 0) + 1
     })
-    return Object.entries(weeks)
-        .sort((a, b) => a[1].date.getTime() - b[1].date.getTime())
-        .slice(-6)
-        .map(([, v]) => ({
-            label: v.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-            count: v.count,
-        }))
+
+    const now = new Date()
+    const thisWeekStart = new Date(now)
+    thisWeekStart.setDate(now.getDate() - now.getDay())
+
+    const points: WeeklyWorkoutPoint[] = []
+    for (let i = 5; i >= 0; i--) {
+        const weekStart = new Date(thisWeekStart)
+        weekStart.setDate(thisWeekStart.getDate() - i * 7)
+        points.push({
+            label: weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            count: counts[localDateString(weekStart)] ?? 0,
+        })
+    }
+    return points
 }
 
 export function buildMonthlyWorkouts(sessions: WorkoutSessionWithExercises[]): MonthlyWorkoutPoint[] {
-    const months: Record<string, { count: number; date: Date }> = {}
+    if (sessions.length === 0) return []
+
+    const counts: Record<string, number> = {}
     sessions.forEach(s => {
         const d = parseLocalDate(s.date)
         const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`
-        if (!months[key]) months[key] = { count: 0, date: new Date(d.getFullYear(), d.getMonth(), 1) }
-        months[key].count++
+        counts[key] = (counts[key] ?? 0) + 1
     })
-    return Object.entries(months)
-        .sort((a, b) => a[1].date.getTime() - b[1].date.getTime())
-        .slice(-6)
-        .map(([, v]) => ({
-            label: v.date.toLocaleDateString('en-US', { month: 'short' }),
-            count: v.count,
-        }))
+
+    const now = new Date()
+
+    const points: MonthlyWorkoutPoint[] = []
+    for (let i = 5; i >= 0; i--) {
+        const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth()).padStart(2, '0')}`
+        points.push({
+            label: monthDate.toLocaleDateString('en-US', { month: 'short' }),
+            count: counts[key] ?? 0,
+        })
+    }
+    return points
 }
 
 export function buildExerciseHistory(sessions: WorkoutSessionWithExercises[]): Record<string, ExercisePoint[]> {

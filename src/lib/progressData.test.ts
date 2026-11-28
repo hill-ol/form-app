@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
     buildWeeklyWorkouts,
     buildMonthlyWorkouts,
@@ -9,10 +9,6 @@ import {
     buildMoodScatterData,
 } from './progressData'
 import { WorkoutSessionWithExercises, SleepLogRow, ExerciseLogWithSets, SetLogWithinExercise } from './dbTypes'
-
-// Test fixtures only ever fill in the fields the pure functions under test
-// actually read -- casting keeps them free of irrelevant DB-row boilerplate
-// (id, created_at, etc.) that would just be noise here.
 
 // Sessions are always newest-first, matching db.ts's `.order('date', { ascending: false })`.
 function session(date: string, exerciseLogs: ExerciseLogWithSets[] = [], mood: number | null = null): WorkoutSessionWithExercises {
@@ -28,45 +24,60 @@ function exerciseLog(name: string, setLogs: Partial<SetLogWithinExercise>[]): Ex
 }
 
 describe('buildWeeklyWorkouts', () => {
-    it('returns the most recent weeks, in chronological (oldest-to-newest) order', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('returns exactly the last 6 weeks, oldest to newest, ending at the current week', () => {
+        vi.setSystemTime(new Date('2026-07-19T12:00:00'))
         // 8 distinct Sundays' worth of sessions, newest-first as the real query returns them.
         const sessions = [
-            session('2026-07-19'), // week of Jul 19 (most recent)
+            session('2026-07-19'), // current week
             session('2026-07-12'),
             session('2026-07-05'),
             session('2026-06-28'),
             session('2026-06-21'),
             session('2026-06-14'),
-            session('2026-06-07'), // week of Jun 7
-            session('2026-05-31'), // week of May 31 (oldest -- should be dropped, only last 6 kept)
+            session('2026-06-07'),
+            session('2026-05-31'), // more than 6 weeks back -- dropped
         ]
         const result = buildWeeklyWorkouts(sessions)
         expect(result).toHaveLength(6)
-        // The oldest week (May 31) must be dropped, not the newest.
         expect(result.some(w => w.label.includes('May'))).toBe(false)
-        // Ascending order: first entry older than last entry.
-        expect(result[0].label).not.toBe(result[result.length - 1].label)
         expect(result[result.length - 1].label).toMatch(/Jul 19/)
     })
 
+    it('fills in weeks with no sessions as zero, instead of skipping them', () => {
+        vi.setSystemTime(new Date('2026-07-19T12:00:00'))
+        const sessions = [session('2026-07-05')] // one session, mid-window
+        const result = buildWeeklyWorkouts(sessions)
+        expect(result).toHaveLength(6)
+        expect(result.filter(w => w.count === 0)).toHaveLength(5)
+        expect(result.find(w => w.label.match(/Jul 5/))?.count).toBe(1)
+    })
+
     it('counts multiple sessions in the same week together', () => {
+        vi.setSystemTime(new Date('2026-07-21T12:00:00'))
         const sessions = [
             session('2026-07-20'),
             session('2026-07-21'),
             session('2026-07-19'),
         ]
         const result = buildWeeklyWorkouts(sessions)
-        expect(result).toHaveLength(1)
-        expect(result[0].count).toBe(3)
+        expect(result).toHaveLength(6)
+        expect(result[result.length - 1].count).toBe(3)
     })
 
-    it('returns an empty array for no sessions', () => {
+    it('returns an empty array when there are no sessions at all', () => {
         expect(buildWeeklyWorkouts([])).toEqual([])
     })
 })
 
 describe('buildMonthlyWorkouts', () => {
-    it('returns the most recent months, in chronological order', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('returns exactly the last 6 months, oldest to newest, ending at the current month', () => {
+        vi.setSystemTime(new Date('2026-07-15T12:00:00'))
         const sessions = [
             session('2026-07-15'),
             session('2026-06-15'),
@@ -74,7 +85,7 @@ describe('buildMonthlyWorkouts', () => {
             session('2026-04-15'),
             session('2026-03-15'),
             session('2026-02-15'),
-            session('2026-01-15'), // oldest -- should be dropped
+            session('2026-01-15'), // more than 6 months back -- dropped
         ]
         const result = buildMonthlyWorkouts(sessions)
         expect(result).toHaveLength(6)
@@ -83,13 +94,28 @@ describe('buildMonthlyWorkouts', () => {
         expect(result[0].label).toBe('Feb')
     })
 
-    it('distinguishes the same month across different years', () => {
+    it('fills in months with no sessions as zero, instead of skipping them', () => {
+        vi.setSystemTime(new Date('2026-07-15T12:00:00'))
+        const sessions = [session('2026-04-10')] // one session, mid-window
+        const result = buildMonthlyWorkouts(sessions)
+        expect(result).toHaveLength(6)
+        expect(result.filter(m => m.count === 0)).toHaveLength(5)
+        expect(result.find(m => m.label === 'Apr')?.count).toBe(1)
+    })
+
+    it('excludes a session from over a year ago rather than merging it into the current window', () => {
+        vi.setSystemTime(new Date('2026-07-01T12:00:00'))
         const sessions = [
             session('2026-07-01'),
-            session('2025-07-01'),
+            session('2025-07-01'), // outside the 6-month window -- must not bleed in
         ]
         const result = buildMonthlyWorkouts(sessions)
-        expect(result).toHaveLength(2)
+        expect(result).toHaveLength(6)
+        expect(result.find(m => m.label === 'Jul')?.count).toBe(1)
+    })
+
+    it('returns an empty array when there are no sessions at all', () => {
+        expect(buildMonthlyWorkouts([])).toEqual([])
     })
 })
 
