@@ -1,4 +1,5 @@
 import { CoachContext } from './ai'
+import { localDateString } from './dateUtils'
 
 const TTL = {
     dashboard: () => {
@@ -21,7 +22,7 @@ const TTL = {
 }
 
 export function getCacheKey(type: string, context: CoachContext): string {
-    const today = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}`
+    const today = localDateString()
     const hash = JSON.stringify({
         type, today,
         sleep: context.lastSleep?.hours,

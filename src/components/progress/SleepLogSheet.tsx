@@ -5,12 +5,9 @@ import { Check } from 'lucide-react'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
 import PinkSlider from '@/components/ui/PinkSlider'
 import MoodPicker from '@/components/ui/MoodPicker'
+import { localDateString } from '@/lib/dateUtils'
 
 interface Props { onClose: () => void }
-
-function toLocalDateString(d: Date) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 export default function SleepLogSheet({ onClose }: Props) {
     const yesterday = new Date()
@@ -18,7 +15,7 @@ export default function SleepLogSheet({ onClose }: Props) {
 
     const [hours, setHours] = useState(7)
     const [mood, setMood] = useState(3)
-    const [date, setDate] = useState(toLocalDateString(yesterday))
+    const [date, setDate] = useState(localDateString(yesterday))
     const [saved, setSaved] = useState(false)
 
     async function handleSave() {
@@ -43,7 +40,7 @@ export default function SleepLogSheet({ onClose }: Props) {
                 <input
                     type="date"
                     value={date}
-                    max={toLocalDateString(yesterday)}
+                    max={localDateString(yesterday)}
                     onChange={e => setDate(e.target.value)}
                     className="text-xs font-bold rounded-full px-2 py-0.5"
                     style={{

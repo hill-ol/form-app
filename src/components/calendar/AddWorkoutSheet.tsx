@@ -6,6 +6,7 @@ import { ArrowRight, Check, Dumbbell } from 'lucide-react'
 import CalendarPopupPortal from './CalendarPopupPortal'
 import RetroLogSheet from './RetroLogSheet'
 import { DAY_ICON, DAY_LABEL, WORKOUT_DAY_TYPES } from '@/lib/constants'
+import { localDateString } from '@/lib/dateUtils'
 
 const DAY_TYPE_OPTIONS: readonly string[] = WORKOUT_DAY_TYPES
 
@@ -16,7 +17,7 @@ interface Props {
 
 export default function AddWorkoutSheet({ onClose, onSaved }: Props) {
     const router = useRouter()
-    const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+    const today = localDateString()
 
     const [selectedType, setSelectedType] = useState('push')
     const [selectedDate, setSelectedDate] = useState(today)

@@ -6,6 +6,7 @@ import { ChevronRight, Moon, Check } from 'lucide-react'
 import { CalendarDay, WorkoutSession } from '@/types'
 import { WORKOUT_COLORS, WORKOUT_ICON, DAY_TYPE_TO_WORKOUT } from '@/lib/calendarUtils'
 import { DAY_ICON, DAY_LABEL, ALL_DAY_TYPES } from '@/lib/constants'
+import { localDateString } from '@/lib/dateUtils'
 import CalendarPopupPortal from './CalendarPopupPortal'
 import SessionDetailSheet from './SessionDetailSheet'
 
@@ -55,7 +56,7 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
         weekday: 'long', month: 'long', day: 'numeric',
     }).toUpperCase()
 
-    const isoDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    const isoDate = localDateString(date)
 
     async function handleSave() {
         setSaving(true)

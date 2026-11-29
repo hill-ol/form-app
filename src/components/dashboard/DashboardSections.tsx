@@ -20,6 +20,7 @@ import WeekCalendar from '@/components/dashboard/WeekCalendar'
 import RecentSessions from '@/components/dashboard/RecentSessions'
 import CyclePhaseCard from '@/components/dashboard/CyclePhaseCard'
 import { getCyclePhaseFromLogs } from '@/lib/cycleUtils'
+import { localDateString } from '@/lib/dateUtils'
 import { WorkoutSession, WorkoutType, DayType, DayTemplate } from '@/types'
 
 export default async function DashboardSections() {
@@ -72,7 +73,7 @@ export default async function DashboardSections() {
         // eslint-disable-next-line no-restricted-syntax -- cloning `startOfWeek`, a Date
         const dayDate = new Date(startOfWeek)
         dayDate.setDate(startOfWeek.getDate() + i)
-        const isoDate = `${dayDate.getFullYear()}-${String(dayDate.getMonth() + 1).padStart(2, '0')}-${String(dayDate.getDate()).padStart(2, '0')}`
+        const isoDate = localDateString(dayDate)
         const found = monthSessions.find(
             s => s.date.split('T')[0] === isoDate
         )

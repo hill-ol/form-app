@@ -6,6 +6,7 @@ import { Loader2, TriangleAlert, PartyPopper, Sparkles, RefreshCw } from 'lucide
 import { ActiveExercise } from '@/lib/sessionUtils'
 import { useBottomNavVisibility } from '@/components/layout/BottomNavVisibility'
 import { SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
+import { localDateString } from '@/lib/dateUtils'
 
 interface Props {
     exercises: ActiveExercise[]
@@ -87,7 +88,7 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                 const [savedSession, storedWeights, currentStreak] = await Promise.all([
                     saveSession(
                         {
-                            date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` })(),
+                            date: localDateString(),
                             dayType,
                             workoutType: dayType === 'cardio' ? 'cardio'
                                 : dayType === 'yoga' ? 'yoga'

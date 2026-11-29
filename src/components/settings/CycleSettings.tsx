@@ -5,10 +5,6 @@ import { Droplet, Check } from 'lucide-react'
 import { getCyclePhaseFromLogs, findCycleStarts, PHASE_META } from '@/lib/cycleUtils'
 import { localDateString } from '@/lib/dateUtils'
 
-function dateStr(d: Date) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 function MiniCycleCalendar({ periodDays, onToggle, todayStr }: {
     periodDays: Set<string>
     onToggle: (date: string) => void
@@ -26,7 +22,7 @@ function MiniCycleCalendar({ periodDays, onToggle, todayStr }: {
     const days: Date[] = []
     // eslint-disable-next-line no-restricted-syntax -- cloning `startDay`, a Date
     const cursor = new Date(startDay)
-    while (dateStr(cursor) <= todayStr) {
+    while (localDateString(cursor) <= todayStr) {
         // eslint-disable-next-line no-restricted-syntax -- cloning `cursor`, a Date
         days.push(new Date(cursor))
         cursor.setDate(cursor.getDate() + 1)
@@ -65,7 +61,7 @@ function MiniCycleCalendar({ periodDays, onToggle, todayStr }: {
                         )}
                         <div className="grid grid-cols-7 gap-0.5 mb-0.5">
                             {week.map((day, di) => {
-                                const ds = dateStr(day)
+                                const ds = localDateString(day)
                                 const isToday = ds === todayStr
                                 const isPeriod = periodDays.has(ds)
                                 const isFuture = ds > todayStr
