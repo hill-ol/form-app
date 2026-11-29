@@ -117,6 +117,9 @@ export default function SleepVsPerformance({ scatterData }: Props) {
             const el = document.getElementById('sleep-perf-tooltip')
             if (el) el.remove()
         }
+        // `points`/`m`/`b` are recomputed fresh every render from `scatterData`
+        // (already listed below) — same reasoning as ExerciseProgressChart.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [scatterData])
 
     return (

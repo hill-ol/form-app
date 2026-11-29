@@ -3,10 +3,7 @@
 import { useState, useEffect } from 'react'
 import { BookOpen, Check } from 'lucide-react'
 import { localDateString } from '@/lib/dateUtils'
-import { MOOD_ICON } from '@/lib/constants'
-import MoodPicker from "@/components/ui/MoodPicker";
-
-const moods = MOOD_ICON.map((Icon, i) => ({ Icon, level: i + 1 }))
+import MoodPicker from '@/components/ui/MoodPicker'
 
 export default function MoodCheckIn() {
     const [selected, setSelected] = useState<number | null>(null)

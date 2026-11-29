@@ -100,6 +100,9 @@ export default function MoodVsPerformance({ moodData, moodScatterData }: Props) 
             const el = document.getElementById('mood-tooltip')
             if (el) el.remove()
         }
+        // `values`/`hasData` are recomputed fresh every render from `moodData`
+        // (already listed below) — same reasoning as ExerciseProgressChart.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [moodData])
 
     return (

@@ -92,6 +92,11 @@ export default function ExerciseProgressChart({ exerciseHistory, initialExercise
         return () => {
             if (chartRef.current) (chartRef.current as { destroy: () => void }).destroy()
         }
+        // `points`/`getValue`/`isHoldChart` are recomputed fresh every render
+        // from `selected`+`exerciseHistory` (already listed below) — adding
+        // them would rebuild the chart on every render instead of only when
+        // the underlying data actually changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selected, exerciseHistory])
 
     if (exercises.length === 0) {

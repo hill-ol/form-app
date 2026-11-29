@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
-import { MOOD_ICONS } from '@/lib/progressUtils'
-import PinkSlider from "@/components/ui/PinkSlider";
+import PinkSlider from '@/components/ui/PinkSlider'
+import MoodPicker from '@/components/ui/MoodPicker'
 
 interface Props { onClose: () => void }
 
@@ -20,10 +20,6 @@ export default function SleepLogSheet({ onClose }: Props) {
     const [mood, setMood] = useState(3)
     const [date, setDate] = useState(toLocalDateString(yesterday))
     const [saved, setSaved] = useState(false)
-
-    const displayDate = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
-        weekday: 'long', month: 'long', day: 'numeric',
-    })
 
     async function handleSave() {
         try {
@@ -89,27 +85,7 @@ export default function SleepLogSheet({ onClose }: Props) {
                    style={{ fontSize: '10px', color: 'var(--muted)' }}>
                     How did you feel this morning?
                 </p>
-                <div className="flex gap-2">
-                    {([1, 2, 3, 4, 5] as const).map(level => {
-                        const MoodIcon = MOOD_ICONS[level]
-                        return (
-                            <button
-                                key={level}
-                                onClick={() => setMood(level)}
-                                className="flex-1 py-2 rounded-full flex items-center justify-center transition-all active:scale-95"
-                                style={{
-                                    border: mood === level
-                                        ? '2px solid var(--pink)'
-                                        : '1.5px solid var(--border)',
-                                    background: mood === level ? 'var(--pink-light)' : 'var(--cream)',
-                                    cursor: 'pointer',
-                                    color: mood === level ? 'var(--pink)' : '#aaa',
-                                }}>
-                                <MoodIcon size={18} />
-                            </button>
-                        )
-                    })}
-                </div>
+                <MoodPicker selected={mood} onSelect={setMood} />
             </div>
 
             <button
