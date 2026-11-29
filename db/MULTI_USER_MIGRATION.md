@@ -1,5 +1,9 @@
 # Multi-user migration: production cutover runbook
 
+**Status: completed 2026-11-29.** Kept as a historical record of the cutover
+sequence (and of the issues hit along the way — see the note on step 4 below)
+rather than a live TODO.
+
 One-time steps to move the real Neon database from single-user (no auth) to
 multi-user (RLS scoped by `user_id`). Run in order, against the real
 database, once the rest of the multi-user app (Auth.js, the `db.ts` request-scoped
@@ -20,7 +24,16 @@ client, `/login`/`/signup`, onboarding) is implemented and ready to deploy.
    ```sql
    select id from users where email = 'you@example.com';
    ```
-4. **Backfill all 11 tables**, substituting that id:
+4. **Backfill all 11 tables**, substituting that id. **Gotcha hit in practice**:
+   if you (or anyone) completes the onboarding wizard *before* this backfill
+   runs, its "save" steps auto-stamp a brand-new `training_preferences` (and
+   possibly `weekly_template`) row with the real `user_id` via the column
+   default — colliding with the old pre-migration row once this backfill
+   tries to stamp the same id onto it (`unique(user_id)` on
+   `training_preferences`, or the composite PK on `weekly_template` once step
+   5 runs). Fix: `select * from <table> order by updated_at` to tell old from
+   new (the old row predates this migration), delete the newly-created
+   duplicate, then backfill the real historical row.
    ```sql
    update sleep_logs           set user_id = '<your-id>' where user_id is null;
    update workout_sessions     set user_id = '<your-id>' where user_id is null;
