@@ -129,18 +129,30 @@ export default function CycleSettings() {
         const isLogged = periodDays.has(date)
         setPeriodDays(prev => {
             const next = new Set(prev)
-            isLogged ? next.delete(date) : next.add(date)
+            if (isLogged) {
+                next.delete(date)
+            } else {
+                next.add(date)
+            }
             return next
         })
         try {
             const { logPeriodDay, unlogPeriodDay } = await import('@/lib/db')
-            isLogged ? await unlogPeriodDay(date) : await logPeriodDay(date)
+            if (isLogged) {
+                await unlogPeriodDay(date)
+            } else {
+                await logPeriodDay(date)
+            }
         } catch (err) {
             console.error('[CycleSettings] toggle failed for', date, err)
             setDbError(true)
             setPeriodDays(prev => {
                 const next = new Set(prev)
-                isLogged ? next.add(date) : next.delete(date)
+                if (isLogged) {
+                    next.add(date)
+                } else {
+                    next.delete(date)
+                }
                 return next
             })
         } finally {

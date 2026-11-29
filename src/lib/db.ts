@@ -140,9 +140,11 @@ export async function getAllSessionsForExport(): Promise<WorkoutSessionWithExerc
         set_logs (*)
       )
     `)
-        .order('date', { ascending: true })
+        .order('date', { ascending: false })
+        .limit(5000) // safety cap (~19 years at 5 sessions/week) -- never expected to bind
     if (error) throw error
-    return (data ?? []) as WorkoutSessionWithExercises[]
+    return ((data ?? []) as WorkoutSessionWithExercises[])
+        .sort((a, b) => a.date.localeCompare(b.date))
 }
 
 export async function getRecentSessions(limit = 10): Promise<WorkoutSessionWithExercises[]> {

@@ -16,9 +16,6 @@ export default function WorkoutFrequencyChart({ weeklyData, monthlyData }: Props
     const hasAnimatedOnce = useRef(false)
     const [range, setRange] = useState<Range>('weekly')
 
-    const weekly = weeklyData
-    const monthly = monthlyData
-
     useEffect(() => {
         async function init() {
             const { getChart } = await import('@/lib/chartSetup')
@@ -26,7 +23,7 @@ export default function WorkoutFrequencyChart({ weeklyData, monthlyData }: Props
             const ctx = canvasRef.current
             if (!ctx) return
             if (chartRef.current) (chartRef.current as { destroy: () => void }).destroy()
-            const data = range === 'weekly' ? weekly : monthly
+            const data = range === 'weekly' ? weeklyData : monthlyData
             chartRef.current = new Chart(ctx, {
                 type: 'bar',
                 data: {
@@ -80,7 +77,7 @@ export default function WorkoutFrequencyChart({ weeklyData, monthlyData }: Props
                     ))}
                 </div>
             </div>
-            {weekly.length === 0 && monthly.length === 0 ? (
+            {weeklyData.length === 0 && monthlyData.length === 0 ? (
                 <div className="flex items-center justify-center h-24"
                      style={{ color: 'var(--muted)', fontSize: '12px' }}>
                     Log your first session to see data here

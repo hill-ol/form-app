@@ -1,43 +1,12 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import { Check } from 'lucide-react'
 import CalendarPopupPortal from '@/components/calendar/CalendarPopupPortal'
 import { MOOD_ICONS } from '@/lib/progressUtils'
+import PinkSlider from "@/components/ui/PinkSlider";
 
 interface Props { onClose: () => void }
-
-function PinkSlider({
-                        min, max, step, value, onChange
-                    }: {
-    min: number, max: number, step: number,
-    value: number, onChange: (v: number) => void
-}) {
-    const ref = useRef<HTMLInputElement>(null)
-
-    function updateTrack(v: number) {
-        if (!ref.current) return
-        const pct = ((v - min) / (max - min)) * 100
-        ref.current.style.background = `linear-gradient(to right, #E8417A ${pct}%, #f0e8da ${pct}%)`
-    }
-
-    useEffect(() => { updateTrack(value) }, [value])
-
-    return (
-        <input
-            ref={ref}
-            type="range"
-            min={min} max={max} step={step}
-            value={value}
-            onChange={e => {
-                const v = parseFloat(e.target.value)
-                onChange(v)
-                updateTrack(v)
-            }}
-            className="flex-1"
-        />
-    )
-}
 
 function toLocalDateString(d: Date) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -102,6 +71,7 @@ export default function SleepLogSheet({ onClose }: Props) {
                         min={4} max={10} step={0.5}
                         value={hours}
                         onChange={v => setHours(v)}
+                        className="flex-1"
                     />
                     <span className="font-black"
                           style={{ fontSize: '24px', color: 'var(--pink)', minWidth: '52px' }}>

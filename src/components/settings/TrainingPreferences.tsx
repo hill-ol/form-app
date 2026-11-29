@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Check } from 'lucide-react'
+import PinkSlider from "@/components/ui/PinkSlider";
 
 interface ToggleProps {
     value: boolean
@@ -24,38 +25,6 @@ function Toggle({ value, onToggle }: ToggleProps) {
                 transition: 'transform 0.2s var(--motion-ease-in-out)',
             }} />
         </div>
-    )
-}
-
-function PinkSlider({
-                        min, max, step, value, onChange
-                    }: {
-    min: number, max: number, step: number,
-    value: number, onChange: (v: number) => void
-}) {
-    const ref = useRef<HTMLInputElement>(null)
-
-    function updateTrack(v: number) {
-        if (!ref.current) return
-        const pct = ((v - min) / (max - min)) * 100
-        ref.current.style.background = `linear-gradient(to right, #E8417A ${pct}%, #f0e8da ${pct}%)`
-    }
-
-    useEffect(() => { updateTrack(value) }, [value])
-
-    return (
-        <input
-            ref={ref}
-            type="range"
-            min={min} max={max} step={step}
-            value={value}
-            onChange={e => {
-                const v = parseFloat(e.target.value)
-                onChange(v)
-                updateTrack(v)
-            }}
-            className="w-full"
-        />
     )
 }
 
