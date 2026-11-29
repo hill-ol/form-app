@@ -32,15 +32,6 @@ function phaseForDay(day: number, cycleLength: number, menstrualLength = DEFAULT
     return 'luteal'
 }
 
-export function getCyclePhase(periodStart: string, cycleLength = 28): CyclePhase {
-    const start = parseLocalDate(periodStart)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const elapsed = Math.round((today.getTime() - start.getTime()) / 864e5)
-    const day = (((elapsed % cycleLength) + cycleLength) % cycleLength) + 1
-    return phaseForDay(day, cycleLength)
-}
-
 // Groups sorted period days into runs (gap >2 days = new cycle), returns first day of each run
 export function findCycleStarts(periodDays: string[]): string[] {
     if (!periodDays.length) return []

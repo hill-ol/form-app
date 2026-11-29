@@ -7,7 +7,7 @@ import CalendarGrid from '@/components/calendar/CalendarGrid'
 import AddWorkoutSheet from '@/components/calendar/AddWorkoutSheet'
 import RetroLogSheet from '@/components/calendar/RetroLogSheet'
 import { getCalendarDays, WORKOUT_COLORS } from '@/lib/calendarUtils'
-import { PLACEHOLDER_DASHBOARD, DEFAULT_WEEK_TEMPLATE } from '@/lib/placeholder'
+import { DEFAULT_WEEK_TEMPLATE } from '@/lib/placeholder'
 import { DayTemplate, WorkoutSession, WorkoutType, DayType } from '@/types'
 
 const WORKOUT_TYPES = ['strength', 'cardio', 'yoga', 'bodyweight'] as const
@@ -30,15 +30,15 @@ export default function CalendarPage() {
     const loadCalendarData = useCallback(async () => {
         try {
             const { getWeeklyTemplate, getSessionsForMonth, getDayOverrides } = await import('@/lib/db')
-            const [tmpl, sess] = await Promise.all([
+            const start = `${year}-${String(month + 1).padStart(2, '0')}-01`
+            const end = `${year}-${String(month + 1).padStart(2, '0')}-31`
+            const [tmpl, sess, ov] = await Promise.all([
                 getWeeklyTemplate(),
                 getSessionsForMonth(year, month),
+                getDayOverrides(start, end),
             ])
             if (tmpl.length > 0) setTemplate(tmpl)
 
-            const start = `${year}-${String(month + 1).padStart(2, '0')}-01`
-            const end = `${year}-${String(month + 1).padStart(2, '0')}-31`
-            const ov = await getDayOverrides(start, end)
             const ovMap: Record<string, string> = {}
             for (const o of ov) ovMap[o.date] = o.day_type
             setOverrides(ovMap)

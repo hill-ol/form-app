@@ -45,8 +45,9 @@ export default function DataSection() {
             await supabase.from('sleep_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000')
             // Reset working weights in the exercise library (keep exercises, clear logged weights)
             await supabase.from('exercise_library').update({ current_weight: null }).neq('id', '00000000-0000-0000-0000-000000000000')
-            const { invalidateCustomExercisesCache } = await import('@/lib/db')
+            const { invalidateCustomExercisesCache, invalidateExerciseWeightsCache } = await import('@/lib/db')
             invalidateCustomExercisesCache()
+            invalidateExerciseWeightsCache()
             setCleared(true)
             setConfirmClear(false)
         } catch (e) {

@@ -14,8 +14,6 @@ export type Equipment =
 
 export type MovementType = 'compound' | 'isolation'
 
-export type MoodLevel = 1 | 2 | 3 | 4 | 5
-
 export interface Exercise {
     id: string
     name: string
@@ -74,8 +72,6 @@ export interface DashboardData {
     lastSleep: SleepLog
     weekSessions: (WorkoutSession | null)[]
 }
-
-export type PopupMode = 'past' | 'today' | 'future' | null
 
 export interface CalendarDay {
     date: Date

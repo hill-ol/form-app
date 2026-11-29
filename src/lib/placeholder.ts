@@ -1,8 +1,5 @@
 import { DashboardData, Exercise, DayTemplate } from '@/types'
 
-export const PLACEHOLDER_AI_MESSAGE =
-    "You slept 7h and you're feeling good — perfect day for a push session. Try 135 lbs on bench today."
-
 export const EXERCISE_LIBRARY: Exercise[] = [
     // PUSH — chest
     {

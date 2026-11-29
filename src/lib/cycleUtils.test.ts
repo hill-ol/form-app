@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { getCyclePhase, findCycleStarts, getCyclePhaseFromLogs } from './cycleUtils'
+import { findCycleStarts, getCyclePhaseFromLogs } from './cycleUtils'
 
 // Fix "today" so day-in-cycle math is deterministic.
 const TODAY = new Date(2026, 6, 22) // July 22, 2026
@@ -12,73 +12,6 @@ function freezeToday() {
     vi.useFakeTimers()
     vi.setSystemTime(TODAY)
 }
-
-describe('getCyclePhase', () => {
-    it('returns menstrual on day 1 (period starts today)', () => {
-        freezeToday()
-        expect(getCyclePhase('2026-07-22')).toBe('menstrual')
-    })
-
-    it('returns menstrual through day 5', () => {
-        freezeToday()
-        expect(getCyclePhase('2026-07-18')).toBe('menstrual') // day 5
-    })
-
-    it('returns follicular between the end of menstrual and the ovulatory window', () => {
-        freezeToday()
-        // day 6 of a 28-day cycle: menstrual ends day 5, ovulation predicted
-        // day 14 (28 - fixed 14-day luteal length), ovulatory window starts day 13.
-        expect(getCyclePhase('2026-07-17')).toBe('follicular')
-    })
-
-    it('returns ovulatory around the predicted ovulation day', () => {
-        freezeToday()
-        // day 14 of a 28-day cycle: predicted ovulation day (28 - 14 luteal days),
-        // inside the day 13-15 ovulatory window.
-        expect(getCyclePhase('2026-07-09')).toBe('ovulatory')
-    })
-
-    it('returns luteal for the fixed ~14 days before the next predicted period', () => {
-        freezeToday()
-        // day 20 of a 28-day cycle: past the day-15 ovulatory window.
-        expect(getCyclePhase('2026-07-03')).toBe('luteal')
-    })
-
-    it('predicts ovulation later for a longer cycle instead of stretching the luteal phase', () => {
-        freezeToday()
-        // A 35-day cycle, day 21 (periodStart 20 days ago): the OLD percentage
-        // model put the ovulatory cutoff at day 20 (round(35*0.57)), so day 21
-        // would have read as luteal already. The fixed 14-day-luteal model
-        // instead predicts ovulation at day 21 (35-14) -- day 21 is still
-        // (just barely) the ovulatory window, not luteal, because it's the
-        // follicular phase that absorbed the extra length, not the luteal one.
-        expect(getCyclePhase('2026-07-02', 35)).toBe('ovulatory')
-    })
-
-    it('wraps correctly for a period start far enough in the past to span multiple cycles', () => {
-        freezeToday()
-        // 90 days ago with a 28-day cycle: elapsed=90, 90 % 28 = 6 -> day 7 -> follicular
-        // eslint-disable-next-line no-restricted-syntax -- cloning TODAY, a Date
-        const ninetyDaysAgo = new Date(TODAY)
-        ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
-        const dateStr = `${ninetyDaysAgo.getFullYear()}-${String(ninetyDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(ninetyDaysAgo.getDate()).padStart(2, '0')}`
-        expect(getCyclePhase(dateStr, 28)).toBe('follicular')
-    })
-
-    it('does not throw or return a nonsensical phase for a future period start date', () => {
-        freezeToday()
-        // periodStart is 3 days in the future -> elapsed = -3, which used to produce
-        // a negative "day" before the modulo-normalization fix.
-        // eslint-disable-next-line no-restricted-syntax -- cloning TODAY, a Date
-        const future = new Date(TODAY)
-        future.setDate(future.getDate() + 3)
-        const dateStr = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`
-        const phase = getCyclePhase(dateStr, 28)
-        expect(['menstrual', 'follicular', 'ovulatory', 'luteal']).toContain(phase)
-        // elapsed = -3 normalizes to day 26 of 28 ((-3+28)%28+1) -> luteal
-        expect(phase).toBe('luteal')
-    })
-})
 
 describe('findCycleStarts', () => {
     it('returns an empty array for no logged days', () => {

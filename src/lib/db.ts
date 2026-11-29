@@ -385,6 +385,7 @@ export async function saveExerciseToLibrary(ex: {
         }, { onConflict: 'id' })
     if (error) throw error
     customExercisesCache.invalidate()
+    exerciseWeightsCache.invalidate()
 }
 
 export async function getCustomExercises(): Promise<ExerciseLibraryRow[]> {
@@ -405,21 +406,34 @@ export async function deleteExerciseFromLibrary(id: string) {
     const { error } = await supabase.from('exercise_library').delete().eq('id', id)
     if (error) throw error
     customExercisesCache.invalidate()
+    exerciseWeightsCache.invalidate()
 }
 
 export function invalidateCustomExercisesCache() {
     customExercisesCache.invalidate()
 }
 
+const exerciseWeightsCache = new ModuleCache<Record<string, number>>()
+
 export async function getExerciseWeights(): Promise<Record<string, number>> {
-    const { data, error } = await supabase
-        .from('exercise_library')
-        .select('id, current_weight')
-        .not('current_weight', 'is', null)
-    if (error) return {}
-    return Object.fromEntries(
-        (data ?? []).map((r: { id: string; current_weight: number }) => [r.id, r.current_weight])
-    )
+    try {
+        return await exerciseWeightsCache.get(async () => {
+            const { data, error } = await supabase
+                .from('exercise_library')
+                .select('id, current_weight')
+                .not('current_weight', 'is', null)
+            if (error) throw error
+            return Object.fromEntries(
+                (data ?? []).map((r: { id: string; current_weight: number }) => [r.id, r.current_weight])
+            )
+        })
+    } catch {
+        return {}
+    }
+}
+
+export function invalidateExerciseWeightsCache() {
+    exerciseWeightsCache.invalidate()
 }
 
 export async function getProgressData() {
@@ -587,6 +601,7 @@ export async function getLastSessionByDayType(dayType: string): Promise<WorkoutS
     `)
         .eq('day_type', dayType)
         .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
     if (error) return null

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, TriangleAlert, PartyPopper, Sparkles, RefreshCw } from 'lucide-react'
 import { ActiveExercise } from '@/lib/sessionUtils'
-import { saveSession } from '@/lib/db'
 import { useBottomNavVisibility } from '@/components/layout/BottomNavVisibility'
 import { SESSION_STORAGE_KEY, SESSION_START_STORAGE_KEY } from '@/lib/constants'
 
@@ -81,7 +80,7 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
 
         async function saveAndUpdate() {
             try {
-                const { getExerciseWeights, saveExerciseToLibrary, getCurrentStreak } = await import('@/lib/db')
+                const { getExerciseWeights, saveExerciseToLibrary, getCurrentStreak, saveSession } = await import('@/lib/db')
                 const { EXERCISE_LIBRARY } = await import('@/lib/placeholder')
 
                 // Fire save and weight fetch in parallel
