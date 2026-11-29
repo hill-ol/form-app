@@ -14,11 +14,19 @@ export default class ErrorBoundary extends Component<Props, State> {
     }
 
     componentDidCatch(error: Error) {
+        if (error?.message === 'UNAUTHENTICATED') {
+            // Session expired/invalidated between middleware's check and this
+            // render (middleware is the real auth gate; this is a narrow,
+            // rare-but-reachable fallback, not a second gate to maintain).
+            window.location.href = '/login'
+            return
+        }
         console.error('[ErrorBoundary]', error)
     }
 
     render() {
         if (this.state.hasError) {
+            if (this.state.message === 'UNAUTHENTICATED') return null
             return (
                 <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center"
                      style={{ backgroundColor: 'var(--cream)' }}>

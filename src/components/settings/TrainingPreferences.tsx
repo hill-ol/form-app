@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Check } from 'lucide-react'
 import PinkSlider from "@/components/ui/PinkSlider";
+import { TrainingPreferencesRow } from '@/lib/dbTypes'
 
 interface ToggleProps {
     value: boolean
@@ -30,16 +31,19 @@ function Toggle({ value, onToggle }: ToggleProps) {
 
 interface Props {
     onSaved?: () => void
+    initialPreferences?: TrainingPreferencesRow | null
 }
 
-export default function TrainingPreferences({ onSaved }: Props) {
-    const [weeklyGoal, setWeeklyGoal] = useState(5)
-    const [restDuration, setRestDuration] = useState(90)
-    const [restTimerDefault, setRestTimerDefault] = useState(false)
-    const [aiCoach, setAiCoach] = useState(true)
+export default function TrainingPreferences({ onSaved, initialPreferences }: Props) {
+    const [weeklyGoal, setWeeklyGoal] = useState(initialPreferences?.weekly_goal ?? 5)
+    const [restDuration, setRestDuration] = useState(initialPreferences?.rest_duration_seconds ?? 90)
+    const [restTimerDefault, setRestTimerDefault] = useState(initialPreferences?.rest_timer_default ?? false)
+    const [aiCoach, setAiCoach] = useState(initialPreferences?.show_ai_coach ?? true)
     const [saved, setSaved] = useState(false)
+    const [saving, setSaving] = useState(false)
 
     useEffect(() => {
+        if (initialPreferences !== undefined) return // already have initial data from the parent
         async function load() {
             try {
                 const { getPreferences } = await import('@/lib/db')
@@ -55,9 +59,12 @@ export default function TrainingPreferences({ onSaved }: Props) {
             }
         }
         load()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once load; initialPreferences is only read for its first-render value
     }, [])
 
     async function handleSave() {
+        if (saving) return
+        setSaving(true)
         try {
             const { savePreferences } = await import('@/lib/db')
             await savePreferences({
@@ -68,8 +75,10 @@ export default function TrainingPreferences({ onSaved }: Props) {
             })
         } catch (e) {
             console.error('Failed to save preferences:', e)
+            setSaving(false)
             return
         }
+        setSaving(false)
         setSaved(true)
         onSaved?.()
         setTimeout(() => setSaved(false), 1500)
@@ -88,9 +97,12 @@ export default function TrainingPreferences({ onSaved }: Props) {
                 </div>
                 <button
                     onClick={handleSave}
+                    disabled={saving}
                     className="font-bold rounded-full transition-all active:scale-95"
                     style={{
-                        padding: '6px 14px', fontSize: '11px', border: 'none', cursor: 'pointer',
+                        padding: '6px 14px', fontSize: '11px', border: 'none',
+                        cursor: saving ? 'default' : 'pointer',
+                        opacity: saving ? 0.6 : 1,
                         background: saved ? '#D1FAE5' : 'var(--pink)',
                         color: saved ? '#065F46' : '#fff',
                         display: 'inline-flex', alignItems: 'center', gap: '4px',

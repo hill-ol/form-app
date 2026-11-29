@@ -99,15 +99,20 @@ function MiniCycleCalendar({ periodDays, onToggle, todayStr }: {
     )
 }
 
-export default function CycleSettings() {
-    const [periodDays, setPeriodDays] = useState<Set<string>>(new Set())
-    const [loading, setLoading] = useState(true)
+interface Props {
+    initialPeriodLogs?: string[]
+}
+
+export default function CycleSettings({ initialPeriodLogs }: Props) {
+    const [periodDays, setPeriodDays] = useState<Set<string>>(new Set(initialPeriodLogs ?? []))
+    const [loading, setLoading] = useState(initialPeriodLogs === undefined)
     const [dbError, setDbError] = useState(false)
     // Ref instead of state: guards only the specific date in-flight, no re-render on lock/unlock
     const togglingRef = useRef(new Set<string>())
     const todayStr = localDateString()
 
     useEffect(() => {
+        if (initialPeriodLogs !== undefined) return // already have initial data from the parent
         async function load() {
             try {
                 const { getPeriodLogs } = await import('@/lib/db')
@@ -119,6 +124,7 @@ export default function CycleSettings() {
             setLoading(false)
         }
         load()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once load; initialPeriodLogs is only read for its first-render value
     }, [])
 
     const handleToggle = useCallback(async (date: string) => {

@@ -28,8 +28,36 @@ interface EditState {
     isNew: boolean
 }
 
-export default function ExerciseLibraryEditor() {
-    const [library, setLibrary] = useState<Exercise[]>(EXERCISE_LIBRARY)
+interface Props {
+    initialCustomExercises?: ExerciseLibraryRow[]
+}
+
+function mergeLibrary(dbRows: ExerciseLibraryRow[]): Exercise[] {
+    const mapped: Exercise[] = dbRows.map((ex: ExerciseLibraryRow) => ({
+        id: ex.id,
+        name: ex.name,
+        dayType: (ex.day_types ?? []) as DayType[],
+        muscleGroups: (ex.muscle_groups ?? []) as MuscleGroup[],
+        primaryMuscle: (ex.primary_muscle ?? '') as MuscleGroup,
+        equipment: (ex.equipment ?? []) as Equipment[],
+        movementType: (ex.movement_type ?? '') as MovementType,
+        currentWeight: ex.current_weight ? String(ex.current_weight) : undefined,
+        exerciseType: (ex.exercise_type ?? undefined) as Exercise['exerciseType'],
+        notes: ex.notes ?? undefined,
+    }))
+    // DB rows win over built-ins — first-seen-wins merge
+    const seen = new Set<string>()
+    const merged: Exercise[] = []
+    for (const ex of [...mapped, ...EXERCISE_LIBRARY]) {
+        if (!seen.has(ex.id)) { seen.add(ex.id); merged.push(ex) }
+    }
+    return merged.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export default function ExerciseLibraryEditor({ initialCustomExercises }: Props) {
+    const [library, setLibrary] = useState<Exercise[]>(
+        initialCustomExercises ? mergeLibrary(initialCustomExercises) : EXERCISE_LIBRARY
+    )
     const [filter, setFilter] = useState('all')
     const [query, setQuery] = useState('')
     const [editing, setEditing] = useState<EditState | null>(null)
@@ -44,34 +72,18 @@ export default function ExerciseLibraryEditor() {
     })
 
     useEffect(() => {
+        if (initialCustomExercises !== undefined) return // already have initial data from the parent
         async function loadExercises() {
             try {
                 const { getCustomExercises } = await import('@/lib/db')
                 const dbRows = await getCustomExercises()
-                const mapped: Exercise[] = dbRows.map((ex: ExerciseLibraryRow) => ({
-                    id: ex.id,
-                    name: ex.name,
-                    dayType: (ex.day_types ?? []) as DayType[],
-                    muscleGroups: (ex.muscle_groups ?? []) as MuscleGroup[],
-                    primaryMuscle: (ex.primary_muscle ?? '') as MuscleGroup,
-                    equipment: (ex.equipment ?? []) as Equipment[],
-                    movementType: (ex.movement_type ?? '') as MovementType,
-                    currentWeight: ex.current_weight ? String(ex.current_weight) : undefined,
-                    exerciseType: (ex.exercise_type ?? undefined) as Exercise['exerciseType'],
-                    notes: ex.notes ?? undefined,
-                }))
-                // DB rows win over built-ins — first-seen-wins merge
-                const seen = new Set<string>()
-                const merged: Exercise[] = []
-                for (const ex of [...mapped, ...EXERCISE_LIBRARY]) {
-                    if (!seen.has(ex.id)) { seen.add(ex.id); merged.push(ex) }
-                }
-                setLibrary(merged.sort((a, b) => a.name.localeCompare(b.name)))
+                setLibrary(mergeLibrary(dbRows))
             } catch (e) {
                 console.error('Failed to load exercises:', e)
             }
         }
         loadExercises()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once load; initialCustomExercises is only read for its first-render value
     }, [])
 
     function openEdit(ex: Exercise) {

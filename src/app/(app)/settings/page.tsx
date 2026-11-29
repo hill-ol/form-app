@@ -5,8 +5,19 @@ import ExerciseLibraryEditor from '@/components/settings/ExerciseLibraryEditor'
 import TrainingPreferences from '@/components/settings/TrainingPreferences'
 import CycleSettings from '@/components/settings/CycleSettings'
 import DataSection from '@/components/settings/DataSection'
+import { getWeeklyTemplate, getDayTypeTemplates, getCustomExercises, getPreferences, getPeriodLogs } from '@/lib/db'
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+    // Fetched once here (one session lookup + JWT sign) instead of each of
+    // the 5 data-loading sections below independently re-doing it on mount.
+    const [weeklyTemplate, dayTypeTemplates, customExercises, preferences, periodLogs] = await Promise.all([
+        getWeeklyTemplate().catch(() => []),
+        getDayTypeTemplates().catch(() => []),
+        getCustomExercises().catch(() => []),
+        getPreferences().catch(() => null),
+        getPeriodLogs().catch(() => [] as string[]),
+    ])
+
     return (
         <div className="min-h-screen" style={{ backgroundColor: 'var(--cream)' }}>
             <TopNav />
@@ -30,11 +41,11 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="stagger-children">
-                <WeeklyTemplateEditor />
-                <DayTypeTemplateEditor />
-                <TrainingPreferences />
-                <ExerciseLibraryEditor />
-                <CycleSettings />
+                <WeeklyTemplateEditor initialTemplate={weeklyTemplate} />
+                <DayTypeTemplateEditor initialTemplates={dayTypeTemplates} initialCustomExercises={customExercises} />
+                <TrainingPreferences initialPreferences={preferences} />
+                <ExerciseLibraryEditor initialCustomExercises={customExercises} />
+                <CycleSettings initialPeriodLogs={periodLogs} />
                 <DataSection />
 
                 </div>

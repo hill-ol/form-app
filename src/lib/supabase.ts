@@ -7,7 +7,12 @@ import { auth } from '@/auth'
 const postgrestUrl = process.env.POSTGREST_URL!
 const jwtSecret = new TextEncoder().encode(process.env.POSTGREST_JWT_SECRET!)
 
-export class UnauthenticatedError extends Error {}
+export class UnauthenticatedError extends Error {
+    constructor() {
+        super('UNAUTHENTICATED')
+        this.name = 'UnauthenticatedError'
+    }
+}
 
 export const getClient = cache(async (): Promise<PostgrestClient> => {
     const session = await auth()

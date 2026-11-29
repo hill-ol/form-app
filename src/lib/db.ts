@@ -259,7 +259,7 @@ export async function getPreferences(): Promise<TrainingPreferencesRow | null> {
         .select('*')
         .limit(1)
         .maybeSingle()
-    if (error) return null
+    if (error) throw error
     return data as TrainingPreferencesRow
 }
 
@@ -477,23 +477,11 @@ export async function saveDayOverride(
     label: string
 ) {
     const supabase = await getClient()
-    const { error: deleteError } = await supabase
-        .from('day_overrides')
-        .delete()
-        .eq('date', date)
-        .eq('is_logged', false)
-
-    if (deleteError) throw deleteError
-
-    const { error } = await supabase
-        .from('day_overrides')
-        .insert({
-            date,
-            day_type: dayType,
-            label,
-            is_logged: false,
-            updated_at: new Date().toISOString(),
-        })
+    const { error } = await supabase.rpc('save_day_override', {
+        p_date: date,
+        p_day_type: dayType,
+        p_label: label,
+    })
     if (error) throw error
 }
 

@@ -6,6 +6,7 @@ import SwipeToDelete from '@/components/ui/SwipeToDelete'
 import { DAY_ICON, DAY_LABEL as DAY_LABELS, WORKOUT_DAY_TYPES as DAY_TYPES, EXERCISE_FILTER_DAY_TYPES as DAY_FILTERS } from '@/lib/constants'
 import { ExerciseLibraryRow } from '@/lib/dbTypes'
 import { Exercise } from '@/types'
+import { EXERCISE_LIBRARY } from '@/lib/placeholder'
 
 type DayType = typeof DAY_TYPES[number]
 
@@ -33,10 +34,42 @@ interface TemplateExercise {
     display_order: number
 }
 
-export default function DayTypeTemplateEditor() {
+interface Props {
+    initialTemplates?: TemplateExercise[]
+    initialCustomExercises?: ExerciseLibraryRow[]
+}
+
+function mergeLibrary(custom: ExerciseLibraryRow[]): LibraryExercise[] {
+    const builtIn = EXERCISE_LIBRARY.map((e: Exercise) => ({
+        id: e.id, name: e.name,
+        primaryMuscle: e.primaryMuscle,
+        movementType: e.movementType,
+        equipment: e.equipment,
+        dayType: e.dayType,
+        exerciseType: e.exerciseType,
+    }))
+    const customMapped = custom.map((e: ExerciseLibraryRow) => ({
+        id: e.id, name: e.name,
+        primaryMuscle: e.primary_muscle ?? '',
+        movementType: e.movement_type ?? '',
+        equipment: e.equipment ?? [],
+        dayType: e.day_types ?? [],
+        exerciseType: e.exercise_type ?? undefined,
+    }))
+    const seen = new Set<string>()
+    const merged: LibraryExercise[] = []
+    for (const ex of [...customMapped, ...builtIn]) {
+        if (!seen.has(ex.id)) { seen.add(ex.id); merged.push(ex) }
+    }
+    return merged.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export default function DayTypeTemplateEditor({ initialTemplates, initialCustomExercises }: Props) {
     const [expanded, setExpanded] = useState<DayType | null>(null)
-    const [templates, setTemplates] = useState<TemplateExercise[]>([])
-    const [library, setLibrary] = useState<LibraryExercise[]>([])
+    const [templates, setTemplates] = useState<TemplateExercise[]>(initialTemplates ?? [])
+    const [library, setLibrary] = useState<LibraryExercise[]>(
+        initialCustomExercises ? mergeLibrary(initialCustomExercises) : []
+    )
     const [saving, setSaving] = useState(false)
     const [addingTo, setAddingTo] = useState<DayType | null>(null)
     const [query, setQuery] = useState('')
@@ -50,44 +83,27 @@ export default function DayTypeTemplateEditor() {
         try {
             const { getCustomExercises } = await import('@/lib/db')
             const custom = await getCustomExercises()
-            const { EXERCISE_LIBRARY } = await import('@/lib/placeholder')
-            const builtIn = EXERCISE_LIBRARY.map((e: Exercise) => ({
-                id: e.id, name: e.name,
-                primaryMuscle: e.primaryMuscle,
-                movementType: e.movementType,
-                equipment: e.equipment,
-                dayType: e.dayType,
-                exerciseType: e.exerciseType,
-            }))
-            const customMapped = custom.map((e: ExerciseLibraryRow) => ({
-                id: e.id, name: e.name,
-                primaryMuscle: e.primary_muscle ?? '',
-                movementType: e.movement_type ?? '',
-                equipment: e.equipment ?? [],
-                dayType: e.day_types ?? [],
-                exerciseType: e.exercise_type ?? undefined,
-            }))
-            const seen = new Set<string>()
-            const merged: LibraryExercise[] = []
-            for (const ex of [...customMapped, ...builtIn]) {
-                if (!seen.has(ex.id)) { seen.add(ex.id); merged.push(ex) }
-            }
-            setLibrary(merged.sort((a, b) => a.name.localeCompare(b.name)))
+            setLibrary(mergeLibrary(custom))
         } catch { }
     }
 
     useEffect(() => {
         async function load() {
-            try {
-                const { getDayTypeTemplates } = await import('@/lib/db')
-                const tmpl = await getDayTypeTemplates()
-                setTemplates(tmpl)
-            } catch { }
-            await loadLibrary()
+            if (initialTemplates === undefined) {
+                try {
+                    const { getDayTypeTemplates } = await import('@/lib/db')
+                    const tmpl = await getDayTypeTemplates()
+                    setTemplates(tmpl)
+                } catch { }
+            }
+            if (initialCustomExercises === undefined) {
+                await loadLibrary()
+            }
         }
         load()
         window.addEventListener('exercise-library-updated', loadLibrary)
         return () => window.removeEventListener('exercise-library-updated', loadLibrary)
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once load; initial props are only read for their first-render value
     }, [])
 
     function getExercisesForDay(dayType: string) {

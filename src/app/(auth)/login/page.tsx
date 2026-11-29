@@ -3,6 +3,8 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
+import TextInput from '@/components/ui/TextInput'
+import PrimaryButton from '@/components/ui/PrimaryButton'
 
 function LoginForm() {
     const router = useRouter()
@@ -33,35 +35,24 @@ function LoginForm() {
             <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>Log in</p>
 
             <form onSubmit={handleSubmit} className="space-y-3">
-                <input
+                <TextInput
                     type="email"
                     required
                     placeholder="Email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl text-sm"
-                    style={{ border: '1px solid var(--border)', background: '#fff' }}
                 />
-                <input
+                <TextInput
                     type="password"
                     required
                     placeholder="Password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl text-sm"
-                    style={{ border: '1px solid var(--border)', background: '#fff' }}
                 />
                 {error && <p className="text-xs" style={{ color: '#DC2626' }}>{error}</p>}
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-3.5 rounded-full font-black uppercase tracking-widest text-xs transition-all active:scale-95"
-                    style={{
-                        background: 'var(--pink)', color: '#fff', border: 'none',
-                        cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.6 : 1,
-                    }}>
+                <PrimaryButton type="submit" loading={loading}>
                     {loading ? 'Logging in…' : 'Log in'}
-                </button>
+                </PrimaryButton>
             </form>
 
             <p className="text-xs text-center mt-5" style={{ color: 'var(--muted)' }}>

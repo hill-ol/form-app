@@ -25,12 +25,17 @@ alter table day_type_templates   alter column user_id set not null;
 alter table period_logs          alter column user_id set not null;
 
 -- weekly_template's PK was just day_of_week (one default schedule, single
--- user); becomes composite now that each user has their own.
+-- user); becomes composite now that each user has their own. Drops the
+-- temporary unique index schema.sql created (onConflict's pre-backfill
+-- stand-in) so there's no redundant duplicate index once the real PK
+-- (which Postgres backs with its own index) is in place.
+drop index if exists weekly_template_user_day_key;
 alter table weekly_template drop constraint if exists weekly_template_pkey;
 alter table weekly_template add primary key (user_id, day_of_week);
 
 -- exercise_library's PK was just the text slug id (e.g. "bench-press"),
 -- globally unique; two different users both having a "Bench Press" entry
--- would otherwise collide on insert.
+-- would otherwise collide on insert. Same temporary-index cleanup as above.
+drop index if exists exercise_library_user_id_key;
 alter table exercise_library drop constraint if exists exercise_library_pkey;
 alter table exercise_library add primary key (user_id, id);

@@ -4,21 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import WeeklyTemplateEditor from '@/components/settings/WeeklyTemplateEditor'
 import TrainingPreferences from '@/components/settings/TrainingPreferences'
+import PrimaryButton from '@/components/ui/PrimaryButton'
 
 type Step = 'welcome' | 'schedule' | 'preferences' | 'done'
 
 const STEP_ORDER: Step[] = ['welcome', 'schedule', 'preferences', 'done']
-
-function PrimaryButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-    return (
-        <button
-            onClick={onClick}
-            className="w-full py-3.5 rounded-full font-black uppercase tracking-widest text-xs transition-all active:scale-95"
-            style={{ background: 'var(--pink)', color: '#fff', border: 'none', cursor: 'pointer' }}>
-            {children}
-        </button>
-    )
-}
 
 export default function OnboardingWizard() {
     const router = useRouter()

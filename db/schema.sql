@@ -261,6 +261,33 @@ begin
 end;
 $$;
 
+-- ── save_day_override RPC ────────────────────────────────────────────────
+-- Upserts a calendar-day override atomically on (user_id, date), replacing
+-- the old client-side delete-then-insert (racy under a double-submit, and
+-- could leave two rows for the same date since nothing enforced
+-- uniqueness). Preserves the same "don't clobber an already-logged day"
+-- rule the old code's `.eq('is_logged', false)` delete filter enforced:
+-- if a row already exists with is_logged = true, the `where` clause below
+-- makes this a silent no-op, matching the fact that the UI never surfaced
+-- that distinction anyway.
+create or replace function save_day_override(
+  p_date date,
+  p_day_type text,
+  p_label text
+) returns void
+language plpgsql
+as $$
+begin
+  insert into day_overrides (date, day_type, label, is_logged, updated_at, user_id)
+  values (p_date, p_day_type, p_label, false, now(), requesting_user_id())
+  on conflict (user_id, date) do update
+    set day_type = excluded.day_type,
+        label = excluded.label,
+        updated_at = excluded.updated_at
+    where day_overrides.is_logged = false;
+end;
+$$;
+
 -- ── users (multi-user auth) ──────────────────────────────────────────────
 -- Reuses pgcrypto (already enabled above for gen_random_uuid()) for bcrypt
 -- hashing via crypt()/gen_salt('bf') -- no new extension, no new Node
@@ -367,6 +394,24 @@ alter table day_type_templates add constraint day_type_templates_user_day_type_e
 alter table training_preferences drop constraint if exists training_preferences_user_id_key;
 alter table training_preferences add constraint training_preferences_user_id_key unique (user_id);
 
+-- weekly_template and exercise_library can't get their real composite
+-- primary key yet (PK columns can't be nullable pre-backfill -- see
+-- db/schema-tighten-after-backfill.sql), but a plain unique index is all
+-- PostgREST's upsert onConflict needs, and -- same as the constraints
+-- above -- NULLs are mutually distinct so this is safe pre-backfill too.
+-- Without this, saveWeeklyTemplate/saveExerciseToLibrary's upserts 42P10
+-- against any database that hasn't run the tighten script yet (every
+-- fresh local docker-compose rig, and production during the deploy ->
+-- backfill window).
+create unique index if not exists weekly_template_user_day_key on weekly_template (user_id, day_of_week);
+create unique index if not exists exercise_library_user_id_key on exercise_library (user_id, id);
+
+-- day_overrides never had a unique constraint on date, even pre-migration
+-- (just a plain index) -- save_day_override below relies on this to make
+-- its upsert atomic instead of the old racy app-level delete-then-insert.
+drop index if exists day_overrides_date_idx;
+alter table day_overrides add constraint day_overrides_user_date_key unique (user_id, date);
+
 -- ── PostgREST connection roles ───────────────────────────────────────────
 -- PostgREST now connects as `authenticator`, which switches (via `SET ROLE`,
 -- driven by the JWT's `role` claim -- or PGRST_DB_ANON_ROLE when there's no
@@ -379,7 +424,7 @@ alter table training_preferences add constraint training_preferences_user_id_key
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'authenticator') then
-    create role authenticator noinherit login password 'Boygenius12!';
+    create role authenticator noinherit login password 'change-me-before-deploying';
   end if;
 end
 $$;
@@ -407,6 +452,7 @@ grant authenticated to authenticator;
 revoke all on all tables in schema public from web_anon;
 revoke select on personal_records_view, hold_personal_records_view from web_anon;
 revoke execute on function save_session_with_exercises(jsonb, jsonb) from web_anon;
+revoke execute on function save_day_override(date, text, text) from web_anon;
 alter default privileges in schema public revoke select, insert, update, delete on tables from web_anon;
 -- (No sequence grants to revoke -- every PK in this schema uses
 -- gen_random_uuid(), not serial/identity, so there have never been any
@@ -423,6 +469,7 @@ grant select, insert, update, delete on
 to authenticated;
 grant select on personal_records_view, hold_personal_records_view to authenticated;
 grant execute on function save_session_with_exercises(jsonb, jsonb) to authenticated;
+grant execute on function save_day_override(date, text, text) to authenticated;
 alter default privileges in schema public
   grant select, insert, update, delete on tables to authenticated;
 

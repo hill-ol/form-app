@@ -20,12 +20,19 @@ const DAY_COLORS: Record<string, { bg: string; text: string; border: string }> =
     rest:       { bg: '#F5F0E8', text: '#888',    border: '#e8e0d0' },
 }
 
-export default function WeeklyTemplateEditor() {
-    const [template, setTemplate] = useState<DayTemplate[]>(DEFAULT_WEEK_TEMPLATE)
+interface Props {
+    initialTemplate?: DayTemplate[]
+}
+
+export default function WeeklyTemplateEditor({ initialTemplate }: Props) {
+    const [template, setTemplate] = useState<DayTemplate[]>(
+        initialTemplate && initialTemplate.length > 0 ? initialTemplate : DEFAULT_WEEK_TEMPLATE
+    )
     const [saved, setSaved] = useState(false)
     const [expanded, setExpanded] = useState<number | null>(null)
 
     useEffect(() => {
+        if (initialTemplate !== undefined) return // already have initial data from the parent
         async function load() {
             try {
                 const { getWeeklyTemplate } = await import('@/lib/db')
@@ -36,6 +43,7 @@ export default function WeeklyTemplateEditor() {
             }
         }
         load()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once load; initialTemplate is only read for its first-render value
     }, [])
 
     function updateDay(dayOfWeek: number, dayType: string) {
