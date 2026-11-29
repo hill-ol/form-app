@@ -1,5 +1,3 @@
-import { LucideIcon, Moon, Meh, Smile, BicepsFlexed, Flame } from 'lucide-react'
-
 export interface SleepEntry {
     date: string
     hours: number
@@ -62,10 +60,6 @@ export const PERSONAL_RECORDS = [
     { exercise: 'Deadlift', weight: 205, date: 'May 24' },
     { exercise: 'Overhead Press', weight: 75, date: 'May 20' },
 ]
-
-export const MOOD_ICONS: Record<number, LucideIcon> = {
-    1: Moon, 2: Meh, 3: Smile, 4: BicepsFlexed, 5: Flame
-}
 
 export function linearRegression(points: { x: number; y: number }[]) {
     const n = points.length
