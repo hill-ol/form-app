@@ -37,17 +37,8 @@ export default function DataSection() {
         setClearing(true)
         setError(null)
         try {
-            const { supabase } = await import('@/lib/supabase')
-            // Delete session data in dependency order
-            await supabase.from('set_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000')
-            await supabase.from('exercise_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000')
-            await supabase.from('workout_sessions').delete().neq('id', '00000000-0000-0000-0000-000000000000')
-            await supabase.from('sleep_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000')
-            // Reset working weights in the exercise library (keep exercises, clear logged weights)
-            await supabase.from('exercise_library').update({ current_weight: null }).neq('id', '00000000-0000-0000-0000-000000000000')
-            const { invalidateCustomExercisesCache, invalidateExerciseWeightsCache } = await import('@/lib/db')
-            invalidateCustomExercisesCache()
-            invalidateExerciseWeightsCache()
+            const { clearAllData } = await import('@/lib/db')
+            await clearAllData()
             setCleared(true)
             setConfirmClear(false)
         } catch (e) {
@@ -98,7 +89,7 @@ export default function DataSection() {
                     <div>
                         <p className="font-semibold" style={{ fontSize: '13px' }}>Connected devices</p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-                            Apple Health sync — coming soon
+                            Apple Health sync coming soon
                         </p>
                     </div>
                     <span className="font-bold rounded-full px-2.5 py-1"

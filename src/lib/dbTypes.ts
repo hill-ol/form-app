@@ -97,6 +97,16 @@ export interface PeriodLogRow {
     created_at: string
 }
 
+export interface DayTypeExercise {
+    id?: string
+    day_type: string
+    exercise_id: string
+    exercise_name: string
+    sets: number
+    target_distance?: number | null
+    display_order: number
+}
+
 // ── Composite shapes from nested `.select()` embeds ────────────────────────
 
 export interface SetLogWithinExercise extends Omit<SetLogRow, 'exercise_log_id' | 'created_at'> {

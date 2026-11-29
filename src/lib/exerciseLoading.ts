@@ -6,7 +6,7 @@
 import { EXERCISE_LIBRARY } from './placeholder'
 import { ActiveExercise, ActiveSet, createExercise } from './sessionUtils'
 import { ExerciseLibraryRow, ExerciseLogWithSets } from './dbTypes'
-import { DayTypeExercise } from './db'
+import { DayTypeExercise } from './dbTypes'
 
 /** Placeholder-library fallback used when there's no logged history or day-type template for this day type. */
 export function buildExercisesForDayType(dayType: string): ActiveExercise[] {

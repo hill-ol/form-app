@@ -37,13 +37,6 @@ export default function SettingsPage() {
                 <CycleSettings />
                 <DataSection />
 
-                <div className="rounded-2xl px-4 py-3 text-center"
-                     style={{ background: '#fff', border: '0.5px solid var(--border)' }}>
-                    <p className="font-black" style={{ fontSize: '13px' }}>FORM.</p>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-                        v0.1 · built by olivia
-                    </p>
-                </div>
                 </div>
             </main>
         </div>

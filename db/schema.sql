@@ -171,7 +171,11 @@ from set_logs sl
 where sl.duration_seconds is not null
 order by el.exercise_name, sl.duration_seconds desc, sl.created_at desc;
 
-grant select on personal_records_view, hold_personal_records_view to web_anon;
+-- Views run as their owner by default, not the calling role -- without this,
+-- RLS on the underlying tables (set_logs/exercise_logs/workout_sessions)
+-- would be silently bypassed for anyone querying through these views.
+alter view personal_records_view set (security_invoker = true);
+alter view hold_personal_records_view set (security_invoker = true);
 
 -- ── save_session_with_exercises RPC ─────────────────────────────────────
 -- Saves a session + all its exercise_logs + set_logs in one round-trip,
@@ -196,7 +200,7 @@ declare
   v_exercise_log_id uuid;
   v_set_number integer;
 begin
-  insert into workout_sessions (date, day_type, workout_type, name, duration_seconds, mood, sleep_hours, notes)
+  insert into workout_sessions (date, day_type, workout_type, name, duration_seconds, mood, sleep_hours, notes, user_id)
   values (
     (p_session->>'date')::date,
     p_session->>'day_type',
@@ -205,7 +209,8 @@ begin
     (p_session->>'duration_seconds')::integer,
     (p_session->>'mood')::integer,
     (p_session->>'sleep_hours')::numeric,
-    p_session->>'notes'
+    p_session->>'notes',
+    requesting_user_id()
   )
   returning * into v_session;
 
@@ -220,14 +225,15 @@ begin
       continue;
     end if;
 
-    insert into exercise_logs (session_id, exercise_id, exercise_name, muscle_group, equipment, exercise_type)
+    insert into exercise_logs (session_id, exercise_id, exercise_name, muscle_group, equipment, exercise_type, user_id)
     values (
       v_session.id,
       v_exercise->>'exercise_id',
       v_exercise->>'exercise_name',
       v_exercise->>'muscle_group',
       v_exercise->>'equipment',
-      v_exercise->>'exercise_type'
+      v_exercise->>'exercise_type',
+      requesting_user_id()
     )
     returning id into v_exercise_log_id;
 
@@ -236,7 +242,7 @@ begin
     loop
       if (v_set->>'completed')::boolean then
         v_set_number := v_set_number + 1;
-        insert into set_logs (exercise_log_id, set_number, reps, weight_lbs, duration_seconds, distance, completed)
+        insert into set_logs (exercise_log_id, set_number, reps, weight_lbs, duration_seconds, distance, completed, user_id)
         values (
           v_exercise_log_id,
           v_set_number,
@@ -244,7 +250,8 @@ begin
           (v_set->>'weight_lbs')::numeric,
           (v_set->>'duration_seconds')::integer,
           (v_set->>'distance')::numeric,
-          true
+          true,
+          requesting_user_id()
         );
       end if;
     end loop;
@@ -254,37 +261,214 @@ begin
 end;
 $$;
 
-grant execute on function save_session_with_exercises(jsonb, jsonb) to web_anon;
+-- ── users (multi-user auth) ──────────────────────────────────────────────
+-- Reuses pgcrypto (already enabled above for gen_random_uuid()) for bcrypt
+-- hashing via crypt()/gen_salt('bf') -- no new extension, no new Node
+-- password library. Password verification happens entirely inside Postgres
+-- via the two security-definer functions below, which run as this table's
+-- owner and so bypass its RLS; no other role is ever granted direct access
+-- to this table, so password hashes are never queryable over the wire.
+create table if not exists users (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  password_hash text not null,
+  created_at timestamptz not null default now()
+);
+alter table users enable row level security; -- no policies defined, on purpose: unreachable except via the functions below
 
--- ── RLS: this app has no auth, so every table is fully open to the anon
---   connection role below. Matches the existing period_logs convention.
-alter table sleep_logs           disable row level security;
-alter table workout_sessions     disable row level security;
-alter table exercise_logs        disable row level security;
-alter table set_logs             disable row level security;
-alter table weekly_template      disable row level security;
-alter table training_preferences disable row level security;
-alter table daily_checkins       disable row level security;
-alter table exercise_library     disable row level security;
-alter table day_overrides        disable row level security;
-alter table day_type_templates   disable row level security;
-alter table period_logs          disable row level security;
+create or replace function register_user(p_email text, p_password text)
+returns table(id uuid, email text)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(trim(p_email));
+  v_id uuid;
+begin
+  if p_password is null or length(p_password) < 8 then
+    raise exception 'password_too_short';
+  end if;
+  insert into users (email, password_hash)
+  values (v_email, crypt(p_password, gen_salt('bf', 10)))
+  returning users.id into v_id;
+  return query select v_id, v_email;
+exception when unique_violation then
+  raise exception 'email_taken';
+end;
+$$;
 
--- ── PostgREST connection role ───────────────────────────────────────────
--- PostgREST connects to Postgres as this role for every request (this app
--- has no per-user auth, so there's no need for the anon/authenticated JWT
--- role-switching pattern Supabase uses — one role, full access).
--- CHANGE THE PASSWORD before running this against a real database.
+create or replace function verify_login(p_email text, p_password text)
+returns table(id uuid, email text)
+language plpgsql security definer set search_path = public as $$
+declare v_user users%rowtype;
+begin
+  select * into v_user from users where users.email = lower(trim(p_email));
+  if v_user.id is null then return; end if;
+  if v_user.password_hash = crypt(p_password, v_user.password_hash) then
+    return query select v_user.id, v_user.email;
+  end if;
+end;
+$$;
+
+-- ── requesting_user_id() ────────────────────────────────────────────────
+-- Mirrors Supabase's auth.uid() for a self-hosted PostgREST. Confirmed
+-- empirically (local rig, same postgrest:v12.2.3 image used in production):
+-- this PostgREST version exposes JWT claims as the single legacy JSON GUC
+-- (request.jwt.claims), not per-claim GUCs -- do not "simplify" this to
+-- current_setting('request.jwt.claim.sub', ...), it will silently return
+-- null for every request and every RLS policy below will deny everyone.
+create or replace function requesting_user_id() returns uuid
+language sql stable as $$
+  select nullif(current_setting('request.jwt.claims', true)::json->>'sub', '')::uuid
+$$;
+
+-- ── user_id columns ──────────────────────────────────────────────────────
+-- Nullable here so this can run against a live database with existing
+-- single-user data without erroring. See db/MULTI_USER_MIGRATION.md for the
+-- one-time backfill + NOT NULL/primary-key tightening
+-- (db/schema-tighten-after-backfill.sql) that must follow before this is
+-- load-bearing in production.
+alter table sleep_logs           add column if not exists user_id uuid references users(id) on delete cascade;
+alter table workout_sessions     add column if not exists user_id uuid references users(id) on delete cascade;
+alter table exercise_logs        add column if not exists user_id uuid references users(id) on delete cascade;
+alter table set_logs             add column if not exists user_id uuid references users(id) on delete cascade;
+alter table weekly_template      add column if not exists user_id uuid references users(id) on delete cascade;
+alter table training_preferences add column if not exists user_id uuid references users(id) on delete cascade;
+alter table daily_checkins       add column if not exists user_id uuid references users(id) on delete cascade;
+alter table exercise_library     add column if not exists user_id uuid references users(id) on delete cascade;
+alter table day_overrides        add column if not exists user_id uuid references users(id) on delete cascade;
+alter table day_type_templates   add column if not exists user_id uuid references users(id) on delete cascade;
+alter table period_logs          add column if not exists user_id uuid references users(id) on delete cascade;
+
+-- Auto-stamp user_id on every future insert, so db.ts's insert payloads
+-- need zero changes.
+alter table sleep_logs           alter column user_id set default requesting_user_id();
+alter table workout_sessions     alter column user_id set default requesting_user_id();
+alter table exercise_logs        alter column user_id set default requesting_user_id();
+alter table set_logs             alter column user_id set default requesting_user_id();
+alter table weekly_template      alter column user_id set default requesting_user_id();
+alter table training_preferences alter column user_id set default requesting_user_id();
+alter table daily_checkins       alter column user_id set default requesting_user_id();
+alter table exercise_library     alter column user_id set default requesting_user_id();
+alter table day_overrides        alter column user_id set default requesting_user_id();
+alter table day_type_templates   alter column user_id set default requesting_user_id();
+alter table period_logs          alter column user_id set default requesting_user_id();
+
+-- ── composite unique constraints ─────────────────────────────────────────
+-- Safe to apply before any backfill: NULLs are mutually distinct under a
+-- UNIQUE constraint, so this can't collide with pre-migration rows.
+alter table sleep_logs      drop constraint if exists sleep_logs_date_key;
+alter table sleep_logs      add constraint sleep_logs_user_date_key unique (user_id, date);
+alter table daily_checkins  drop constraint if exists daily_checkins_date_key;
+alter table daily_checkins  add constraint daily_checkins_user_date_key unique (user_id, date);
+alter table period_logs     drop constraint if exists period_logs_date_key;
+alter table period_logs     add constraint period_logs_user_date_key unique (user_id, date);
+alter table day_type_templates drop constraint if exists day_type_templates_day_type_exercise_id_key;
+alter table day_type_templates add constraint day_type_templates_user_day_type_exercise_id_key
+  unique (user_id, day_type, exercise_id);
+alter table training_preferences drop constraint if exists training_preferences_user_id_key;
+alter table training_preferences add constraint training_preferences_user_id_key unique (user_id);
+
+-- ── PostgREST connection roles ───────────────────────────────────────────
+-- PostgREST now connects as `authenticator`, which switches (via `SET ROLE`,
+-- driven by the JWT's `role` claim -- or PGRST_DB_ANON_ROLE when there's no
+-- JWT at all) into either `web_anon` (register/login only, see grants
+-- below) or `authenticated` (everything else, scoped by the RLS policies
+-- below). CHANGE THE PASSWORD before running this against a real database.
+-- Created here, before the RLS policies below, since those policies name
+-- `authenticated` and creating them first would fail with "role does not
+-- exist".
 do $$
 begin
-  if not exists (select 1 from pg_roles where rolname = 'web_anon') then
-    create role web_anon with login password 'change-me-before-deploying';
+  if not exists (select 1 from pg_roles where rolname = 'authenticator') then
+    create role authenticator noinherit login password 'Boygenius12!';
   end if;
 end
 $$;
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'web_anon') then
+    create role web_anon nologin noinherit;
+  end if;
+end
+$$;
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin noinherit;
+  end if;
+end
+$$;
+-- Re-asserted every run so a database migrated from the old single-role
+-- setup (where web_anon was itself a login role) ends up in the right state
+-- too, not just a freshly created one.
+alter role web_anon nologin noinherit;
+grant web_anon to authenticator;
+grant authenticated to authenticator;
 
-grant usage on schema public to web_anon;
-grant select, insert, update, delete on all tables in schema public to web_anon;
-grant usage, select on all sequences in schema public to web_anon;
+revoke all on all tables in schema public from web_anon;
+revoke select on personal_records_view, hold_personal_records_view from web_anon;
+revoke execute on function save_session_with_exercises(jsonb, jsonb) from web_anon;
+alter default privileges in schema public revoke select, insert, update, delete on tables from web_anon;
+-- (No sequence grants to revoke -- every PK in this schema uses
+-- gen_random_uuid(), not serial/identity, so there have never been any
+-- sequences here; the old blanket sequence grant was always a no-op.)
+
+grant usage on schema public to web_anon, authenticated;
+grant execute on function register_user(text, text) to web_anon;
+grant execute on function verify_login(text, text) to web_anon;
+
+grant select, insert, update, delete on
+  sleep_logs, workout_sessions, exercise_logs, set_logs, weekly_template,
+  training_preferences, daily_checkins, exercise_library, day_overrides,
+  day_type_templates, period_logs
+to authenticated;
+grant select on personal_records_view, hold_personal_records_view to authenticated;
+grant execute on function save_session_with_exercises(jsonb, jsonb) to authenticated;
 alter default privileges in schema public
-  grant select, insert, update, delete on tables to web_anon;
+  grant select, insert, update, delete on tables to authenticated;
+
+-- ── RLS: enable + one owner policy per table ─────────────────────────────
+alter table sleep_logs           enable row level security;
+alter table workout_sessions     enable row level security;
+alter table exercise_logs        enable row level security;
+alter table set_logs             enable row level security;
+alter table weekly_template      enable row level security;
+alter table training_preferences enable row level security;
+alter table daily_checkins       enable row level security;
+alter table exercise_library     enable row level security;
+alter table day_overrides        enable row level security;
+alter table day_type_templates   enable row level security;
+alter table period_logs          enable row level security;
+
+drop policy if exists owner_access on sleep_logs;
+create policy owner_access on sleep_logs for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on workout_sessions;
+create policy owner_access on workout_sessions for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on exercise_logs;
+create policy owner_access on exercise_logs for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on set_logs;
+create policy owner_access on set_logs for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on weekly_template;
+create policy owner_access on weekly_template for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on training_preferences;
+create policy owner_access on training_preferences for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on daily_checkins;
+create policy owner_access on daily_checkins for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on exercise_library;
+create policy owner_access on exercise_library for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on day_overrides;
+create policy owner_access on day_overrides for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on day_type_templates;
+create policy owner_access on day_type_templates for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());
+drop policy if exists owner_access on period_logs;
+create policy owner_access on period_logs for all to authenticated
+  using (user_id = requesting_user_id()) with check (user_id = requesting_user_id());

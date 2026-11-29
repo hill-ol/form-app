@@ -4,7 +4,7 @@ import {
     buildExercisesFromDayTypeTemplates,
     buildExercisesFromLastSession,
 } from './exerciseLoading'
-import { DayTypeExercise } from './db'
+import { DayTypeExercise } from './dbTypes'
 import { ExerciseLibraryRow, ExerciseLogWithSets, SetLogWithinExercise } from './dbTypes'
 
 function dayTypeExercise(overrides: Partial<DayTypeExercise>): DayTypeExercise {

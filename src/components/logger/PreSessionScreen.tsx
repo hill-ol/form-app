@@ -60,7 +60,7 @@ export default function PreSessionScreen({
 
                     {selectedDayType === 'rest' ? (
                         <p className="text-sm mt-2" style={{ color: 'var(--muted)' }}>
-                            Recovery day — let your body rebuild. Pick a workout below if you want to train instead.
+                            Recovery day. Pick a workout below if you want to train instead.
                         </p>
                     ) : (
                         <>

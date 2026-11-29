@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: formapp
     ports:
-      - "5432:5432"
+      - "5433:5432" # host 5432 is often taken by another local Postgres; container port is unaffected
     volumes:
       - ../db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
       - db-data:/var/lib/postgresql/data
@@ -25,13 +25,14 @@ services:
     depends_on:
       - db
     ports:
-      - "3001:3000"
+      - "3002:3000"
     environment:
-      PGRST_DB_URI: postgres://web_anon:change-me-before-deploying@db:5432/formapp
+      PGRST_DB_URI: postgres://authenticator:change-me-before-deploying@db:5432/formapp
       PGRST_DB_SCHEMA: public
       PGRST_DB_ANON_ROLE: web_anon
       PGRST_SERVER_PORT: "3000"
       PGRST_DB_PREPARED_STATEMENTS: "false"
+      PGRST_JWT_SECRET: local-dev-only-test-secret-not-for-prod
 
 volumes:
   db-data:

@@ -51,9 +51,6 @@ export default function LogPage() {
 
     useKeyboardAvoid()
 
-    // Use refs so closure-based setters always see the latest values, even
-    // when called from a stale closure (e.g. useDragReorder's document-level
-    // touch listeners, which don't get remade every render)
     const screenRef = useRef(screen)
     const dayTypeRef = useRef(selectedDayType)
     useEffect(() => {
@@ -61,21 +58,10 @@ export default function LogPage() {
         dayTypeRef.current = selectedDayType
     })
 
-    // Runs once, client-only, after hydration — reading sessionStorage during
-    // the initial render (even guarded by `typeof window`) gives SSR and the
-    // first client render different output, which is a hydration mismatch.
-    // This corrects state right after mount instead, which is just a normal
-    // re-render. savedRef is populated here, before useSessionExercises's own
-    // effect runs (hooks' effects fire in declaration order within a commit),
-    // so that hook still sees the resumed session in time to skip its fetch.
     useEffect(() => {
         const saved = loadSavedSession()
         savedRef.current = saved
         if (saved) {
-            // Intentional: this *is* the hydration-safe way to apply sessionStorage
-            // state — it can only be read client-side, so correcting React state
-            // from it necessarily means a post-mount effect + setState, not a
-            // render-time computation.
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setScreenState(saved.screen)
             setSelectedDayType(saved.dayType)
@@ -93,7 +79,6 @@ export default function LogPage() {
         }
         const savedStart = parseInt(sessionStorage.getItem(SESSION_START_STORAGE_KEY) ?? '0')
         const rawStart = startTime || savedStart
-        // Guard against both being 0 (sessionStorage cleared mid-session)
         setFinishedDuration(rawStart > 0 ? Math.floor((Date.now() - rawStart) / 1000) : 0)
         sessionStorage.removeItem(SESSION_START_STORAGE_KEY)
         sessionStorage.removeItem(SESSION_STORAGE_KEY)

@@ -1,4 +1,6 @@
-import { supabase } from './supabase'
+'use server'
+
+import { getClient } from './supabase'
 import { DayTemplate } from '@/types'
 import { ActiveExercise } from './sessionUtils'
 import { localDateString, parseLocalDate } from './dateUtils'
@@ -13,13 +15,14 @@ import {
     TrainingPreferencesRow,
     ExerciseLibraryRow,
     DayOverrideRow,
+    DayTypeExercise,
 } from './dbTypes'
-import { ModuleCache } from './cache'
 
 export async function logSleep(date: string, hours: number, mood: number) {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('sleep_logs')
-        .upsert({ date, hours, mood }, { onConflict: 'date' })
+        .upsert({ date, hours, mood }, { onConflict: 'user_id,date' })
         .select()
         .single()
     if (error) throw error
@@ -27,6 +30,7 @@ export async function logSleep(date: string, hours: number, mood: number) {
 }
 
 export async function getSleepLogs(limit = 30): Promise<SleepLogRow[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('sleep_logs')
         .select('*')
@@ -37,6 +41,7 @@ export async function getSleepLogs(limit = 30): Promise<SleepLogRow[]> {
 }
 
 export async function getLastSleep(): Promise<SleepLogRow | null> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('sleep_logs')
         .select('*')
@@ -60,6 +65,7 @@ export async function saveSession(
     },
     exercises: ActiveExercise[]
 ) {
+    const supabase = await getClient()
     const { data, error } = await supabase.rpc('save_session_with_exercises', {
         p_session: {
             date: session.date,
@@ -95,7 +101,14 @@ export async function saveSession(
     return data as WorkoutSessionRow
 }
 
+export async function updateSessionNotes(sessionId: string, notes: string): Promise<void> {
+    const supabase = await getClient()
+    const { error } = await supabase.from('workout_sessions').update({ notes }).eq('id', sessionId)
+    if (error) throw error
+}
+
 export async function getAllSessionsForExport(): Promise<WorkoutSessionWithExercises[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('workout_sessions')
         .select(`
@@ -113,6 +126,7 @@ export async function getAllSessionsForExport(): Promise<WorkoutSessionWithExerc
 }
 
 export async function getRecentSessions(limit = 10): Promise<WorkoutSessionWithExercises[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('workout_sessions')
         .select(`
@@ -132,6 +146,7 @@ export async function getSessionsForMonth(
     year: number,
     month: number
 ): Promise<Pick<WorkoutSessionRow, 'id' | 'date' | 'day_type' | 'workout_type' | 'name' | 'duration_seconds' | 'mood'>[]> {
+    const supabase = await getClient()
     const start = `${year}-${String(month + 1).padStart(2, '0')}-01`
     const lastDay = new Date(year, month + 1, 0).getDate()
     const end = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
@@ -149,6 +164,7 @@ export async function getExerciseHistory(
     exerciseId: string,
     limit = 20
 ): Promise<ExerciseLogWithSession[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('exercise_logs')
         .select(`
@@ -164,6 +180,7 @@ export async function getExerciseHistory(
 }
 
 export async function getCurrentStreak(): Promise<number> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('workout_sessions')
         .select('date')
@@ -200,30 +217,28 @@ export async function getCurrentStreak(): Promise<number> {
     return streak
 }
 
-const weeklyTemplateCache = new ModuleCache<DayTemplate[]>()
-
 export async function getWeeklyTemplate(): Promise<DayTemplate[]> {
-    return weeklyTemplateCache.get(async () => {
-        const { data, error } = await supabase
-            .from('weekly_template')
-            .select('*')
-            .order('day_of_week', { ascending: true })
-        if (error) throw error
-        return (data ?? []).map((row: {
-            day_of_week: number
-            day_type: string
-            workout_type: string
-            label: string
-        }) => ({
-            dayOfWeek: row.day_of_week as DayTemplate['dayOfWeek'],
-            dayType: row.day_type as DayTemplate['dayType'],
-            workoutType: row.workout_type as DayTemplate['workoutType'],
-            label: row.label,
-        }))
-    })
+    const supabase = await getClient()
+    const { data, error } = await supabase
+        .from('weekly_template')
+        .select('*')
+        .order('day_of_week', { ascending: true })
+    if (error) throw error
+    return (data ?? []).map((row: {
+        day_of_week: number
+        day_type: string
+        workout_type: string
+        label: string
+    }) => ({
+        dayOfWeek: row.day_of_week as DayTemplate['dayOfWeek'],
+        dayType: row.day_type as DayTemplate['dayType'],
+        workoutType: row.workout_type as DayTemplate['workoutType'],
+        label: row.label,
+    }))
 }
 
 export async function saveWeeklyTemplate(template: DayTemplate[]) {
+    const supabase = await getClient()
     const rows = template.map(t => ({
         day_of_week: t.dayOfWeek,
         day_type: t.dayType,
@@ -233,37 +248,31 @@ export async function saveWeeklyTemplate(template: DayTemplate[]) {
     }))
     const { error } = await supabase
         .from('weekly_template')
-        .upsert(rows, { onConflict: 'day_of_week' })
+        .upsert(rows, { onConflict: 'user_id,day_of_week' })
     if (error) throw error
-    weeklyTemplateCache.invalidate()
 }
 
-const preferencesCache = new ModuleCache<TrainingPreferencesRow>()
-
 export async function getPreferences(): Promise<TrainingPreferencesRow | null> {
-    try {
-        return await preferencesCache.get(async () => {
-            const { data, error } = await supabase
-                .from('training_preferences')
-                .select('*')
-                .limit(1)
-                .maybeSingle()
-            if (error) throw error
-            return data as TrainingPreferencesRow
-        })
-    } catch {
-        return null
-    }
+    const supabase = await getClient()
+    const { data, error } = await supabase
+        .from('training_preferences')
+        .select('*')
+        .limit(1)
+        .maybeSingle()
+    if (error) return null
+    return data as TrainingPreferencesRow
 }
 
 export async function saveDailyCheckin(date: string, energyLevel: number) {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('daily_checkins')
-        .upsert({ date, energy_level: energyLevel }, { onConflict: 'date' })
+        .upsert({ date, energy_level: energyLevel }, { onConflict: 'user_id,date' })
     if (error) throw error
 }
 
 export async function getCheckinForDate(date: string): Promise<number | null> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('daily_checkins')
         .select('energy_level')
@@ -278,6 +287,7 @@ export async function getTodayCheckin(): Promise<number | null> {
 }
 
 export async function getTodayInsight(): Promise<string | null> {
+    const supabase = await getClient()
     const today = localDateString()
     const { data, error } = await supabase
         .from('daily_checkins')
@@ -289,21 +299,24 @@ export async function getTodayInsight(): Promise<string | null> {
 }
 
 export async function saveDailyInsight(insight: string) {
+    const supabase = await getClient()
     const today = localDateString()
     const { error } = await supabase
         .from('daily_checkins')
-        .upsert({ date: today, coach_insight: insight }, { onConflict: 'date' })
+        .upsert({ date: today, coach_insight: insight }, { onConflict: 'user_id,date' })
     if (error) throw error
 }
 
 export async function saveStressFlag(date: string, stressed: boolean) {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('daily_checkins')
-        .upsert({ date, stress_flag: stressed }, { onConflict: 'date' })
+        .upsert({ date, stress_flag: stressed }, { onConflict: 'user_id,date' })
     if (error) throw error
 }
 
 export async function getTodayStressFlag(): Promise<boolean> {
+    const supabase = await getClient()
     const today = localDateString()
     const { data, error } = await supabase
         .from('daily_checkins')
@@ -322,6 +335,7 @@ export async function savePreferences(prefs: {
     periodStartDate?: string
     cycleLengthDays?: number
 }) {
+    const supabase = await getClient()
     const { data: existing } = await supabase
         .from('training_preferences')
         .select('id')
@@ -350,10 +364,7 @@ export async function savePreferences(prefs: {
             .insert(payload)
         if (error) throw error
     }
-    preferencesCache.invalidate()
 }
-
-const customExercisesCache = new ModuleCache<ExerciseLibraryRow[]>()
 
 export async function saveExerciseToLibrary(ex: {
     id: string
@@ -368,6 +379,7 @@ export async function saveExerciseToLibrary(ex: {
     notes?: string
     isCustom?: boolean
 }) {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('exercise_library')
         .upsert({
@@ -382,58 +394,35 @@ export async function saveExerciseToLibrary(ex: {
             exercise_type: ex.exerciseType ?? null,
             notes: ex.notes,
             is_custom: ex.isCustom ?? false,
-        }, { onConflict: 'id' })
+        }, { onConflict: 'user_id,id' })
     if (error) throw error
-    customExercisesCache.invalidate()
-    exerciseWeightsCache.invalidate()
 }
 
 export async function getCustomExercises(): Promise<ExerciseLibraryRow[]> {
-    try {
-        return await customExercisesCache.get(async () => {
-            const { data, error } = await supabase
-                .from('exercise_library')
-                .select('*')
-            if (error) throw error
-            return (data ?? []) as ExerciseLibraryRow[]
-        })
-    } catch {
-        return []
-    }
+    const supabase = await getClient()
+    const { data, error } = await supabase
+        .from('exercise_library')
+        .select('*')
+    if (error) return []
+    return (data ?? []) as ExerciseLibraryRow[]
 }
 
 export async function deleteExerciseFromLibrary(id: string) {
+    const supabase = await getClient()
     const { error } = await supabase.from('exercise_library').delete().eq('id', id)
     if (error) throw error
-    customExercisesCache.invalidate()
-    exerciseWeightsCache.invalidate()
 }
-
-export function invalidateCustomExercisesCache() {
-    customExercisesCache.invalidate()
-}
-
-const exerciseWeightsCache = new ModuleCache<Record<string, number>>()
 
 export async function getExerciseWeights(): Promise<Record<string, number>> {
-    try {
-        return await exerciseWeightsCache.get(async () => {
-            const { data, error } = await supabase
-                .from('exercise_library')
-                .select('id, current_weight')
-                .not('current_weight', 'is', null)
-            if (error) throw error
-            return Object.fromEntries(
-                (data ?? []).map((r: { id: string; current_weight: number }) => [r.id, r.current_weight])
-            )
-        })
-    } catch {
-        return {}
-    }
-}
-
-export function invalidateExerciseWeightsCache() {
-    exerciseWeightsCache.invalidate()
+    const supabase = await getClient()
+    const { data, error } = await supabase
+        .from('exercise_library')
+        .select('id, current_weight')
+        .not('current_weight', 'is', null)
+    if (error) return {}
+    return Object.fromEntries(
+        (data ?? []).map((r: { id: string; current_weight: number }) => [r.id, r.current_weight])
+    )
 }
 
 export async function getProgressData() {
@@ -449,6 +438,7 @@ export async function getPersonalRecords(): Promise<{
     weight: number
     date: string
 }[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('personal_records_view')
         .select('*')
@@ -465,6 +455,7 @@ export async function getPersonalRecords(): Promise<{
 export async function getHoldPersonalRecords(): Promise<{
     exercise: string; weight: number; date: string; duration: number; isHold: true
 }[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('hold_personal_records_view')
         .select('*')
@@ -485,6 +476,7 @@ export async function saveDayOverride(
     dayType: string,
     label: string
 ) {
+    const supabase = await getClient()
     const { error: deleteError } = await supabase
         .from('day_overrides')
         .delete()
@@ -509,6 +501,7 @@ export async function getDayOverrides(
     startDate: string,
     endDate: string
 ): Promise<DayOverrideRow[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('day_overrides')
         .select('*')
@@ -518,54 +511,38 @@ export async function getDayOverrides(
     return (data ?? []) as DayOverrideRow[]
 }
 
-export interface DayTypeExercise {
-    id?: string
-    day_type: string
-    exercise_id: string
-    exercise_name: string
-    sets: number
-    target_distance?: number | null
-    display_order: number
-}
-
-const dayTypeTemplatesCache = new ModuleCache<DayTypeExercise[]>()
-
 export async function getDayTypeTemplates(): Promise<DayTypeExercise[]> {
-    try {
-        return await dayTypeTemplatesCache.get(async () => {
-            const { data, error } = await supabase
-                .from('day_type_templates')
-                .select('*')
-                .order('day_type')
-                .order('display_order')
-            if (error) throw error
-            return (data ?? []) as DayTypeExercise[]
-        })
-    } catch {
-        return []
-    }
+    const supabase = await getClient()
+    const { data, error } = await supabase
+        .from('day_type_templates')
+        .select('*')
+        .order('day_type')
+        .order('display_order')
+    if (error) return []
+    return (data ?? []) as DayTypeExercise[]
 }
 
 export async function saveDayTypeTemplate(exercises: DayTypeExercise[]): Promise<void> {
     if (exercises.length === 0) return
+    const supabase = await getClient()
     const { error } = await supabase
         .from('day_type_templates')
-        .upsert(exercises, { onConflict: 'day_type,exercise_id' })
+        .upsert(exercises, { onConflict: 'user_id,day_type,exercise_id' })
     if (error) throw error
-    dayTypeTemplatesCache.invalidate()
 }
 
 export async function deleteDayTypeExercise(dayType: string, exerciseId: string): Promise<void> {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('day_type_templates')
         .delete()
         .eq('day_type', dayType)
         .eq('exercise_id', exerciseId)
     if (error) throw error
-    dayTypeTemplatesCache.invalidate()
 }
 
 export async function getSessionById(sessionId: string): Promise<WorkoutSessionWithExercises | null> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('workout_sessions')
         .select(`
@@ -582,6 +559,7 @@ export async function getSessionById(sessionId: string): Promise<WorkoutSessionW
 }
 
 export async function deleteSession(sessionId: string): Promise<void> {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('workout_sessions')
         .delete()
@@ -590,6 +568,7 @@ export async function deleteSession(sessionId: string): Promise<void> {
 }
 
 export async function getLastSessionByDayType(dayType: string): Promise<WorkoutSessionWithExercises | null> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('workout_sessions')
         .select(`
@@ -609,6 +588,7 @@ export async function getLastSessionByDayType(dayType: string): Promise<WorkoutS
 }
 
 export async function getProgressionSuggestions(): Promise<Record<string, number>> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('exercise_logs')
         .select(`
@@ -654,6 +634,7 @@ export async function getProgressionSuggestions(): Promise<Record<string, number
 }
 
 export async function getPeriodLogs(): Promise<string[]> {
+    const supabase = await getClient()
     const { data, error } = await supabase
         .from('period_logs')
         .select('date')
@@ -666,16 +647,37 @@ export async function getPeriodLogs(): Promise<string[]> {
 }
 
 export async function logPeriodDay(date: string): Promise<void> {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('period_logs')
-        .upsert({ date }, { onConflict: 'date' })
+        .upsert({ date }, { onConflict: 'user_id,date' })
     if (error) throw error
 }
 
 export async function unlogPeriodDay(date: string): Promise<void> {
+    const supabase = await getClient()
     const { error } = await supabase
         .from('period_logs')
         .delete()
         .eq('date', date)
+    if (error) throw error
+}
+
+export async function clearAllData(): Promise<void> {
+    const supabase = await getClient()
+    // Delete session data in dependency order. RLS scopes every one of these
+    // to the calling user's own rows, so ".neq(id, nil-uuid)" -- matching
+    // everything a real row could have -- is a safe "delete all of mine".
+    const NIL = '00000000-0000-0000-0000-000000000000'
+    let { error } = await supabase.from('set_logs').delete().neq('id', NIL)
+    if (error) throw error
+    ;({ error } = await supabase.from('exercise_logs').delete().neq('id', NIL))
+    if (error) throw error
+    ;({ error } = await supabase.from('workout_sessions').delete().neq('id', NIL))
+    if (error) throw error
+    ;({ error } = await supabase.from('sleep_logs').delete().neq('id', NIL))
+    if (error) throw error
+    // Reset working weights in the exercise library (keep exercises, clear logged weights)
+    ;({ error } = await supabase.from('exercise_library').update({ current_weight: null }).neq('id', NIL))
     if (error) throw error
 }

@@ -6,9 +6,14 @@ import DashboardGreeting from '@/components/dashboard/DashboardGreeting'
 import PullToRefresh from '@/components/dashboard/PullToRefresh'
 import DashboardSections from '@/components/dashboard/DashboardSections'
 import DashboardSectionsSkeleton from '@/components/dashboard/DashboardSectionsSkeleton'
+import { getPreferences } from "@/lib/db";
+import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
-    await connection() // opt out of prerender cache, always fetch fresh data per request
+    await connection()
+    const prefs = await getPreferences()
+    if (!prefs) redirect('/onboarding')
+
     const today = new Date()
     const hour = today.getHours()
     const greeting = hour < 12 ? 'good morning,' : hour < 17 ? 'good afternoon,' : 'good evening,'

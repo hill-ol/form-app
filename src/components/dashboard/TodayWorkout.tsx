@@ -48,7 +48,7 @@ export default function TodayWorkout({ workout, estimatedDuration = '45–60 min
                     <div>
                         <p className="text-xl font-black tracking-tight flex items-center gap-1.5">Rest <Moon size={18} /></p>
                         <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
-                            Recovery day — let your body rebuild.
+                            Recovery day.
                         </p>
                     </div>
                 </div>

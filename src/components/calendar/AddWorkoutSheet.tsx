@@ -36,15 +36,8 @@ export default function AddWorkoutSheet({ onClose, onSaved }: Props) {
     async function handleSavePlan() {
         setSaving(true)
         try {
-            const { supabase } = await import('@/lib/supabase')
-            const { error } = await supabase.from('day_overrides').upsert({
-                date: selectedDate,
-                day_type: selectedType,
-                label: DAY_LABEL[selectedType],
-                is_logged: false,
-                updated_at: new Date().toISOString(),
-            }, { onConflict: 'date' })
-            if (error) throw error
+            const { saveDayOverride } = await import('@/lib/db')
+            await saveDayOverride(selectedDate, selectedType, DAY_LABEL[selectedType])
             setSaved(true)
             onSaved?.()
             setTimeout(() => onClose(), 700)

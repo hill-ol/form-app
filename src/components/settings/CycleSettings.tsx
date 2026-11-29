@@ -215,7 +215,7 @@ export default function CycleSettings() {
                 <div className="px-4 py-3" style={{ borderBottom: '0.5px solid #f5f0e8' }}>
                     <p className="font-semibold mb-3 uppercase"
                        style={{ fontSize: '11px', color: 'var(--muted)', letterSpacing: '0.06em' }}>
-                        Last 12 weeks — tap to mark period days
+                        Last 12 weeks
                     </p>
                     {loading ? (
                         <div style={{ height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

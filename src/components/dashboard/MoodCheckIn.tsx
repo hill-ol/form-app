@@ -57,6 +57,7 @@ export default function MoodCheckIn() {
                     color: stressed ? '#92400E' : 'var(--muted)',
                     cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                    marginTop: '6px',
                 }}>
                 <BookOpen size={13} /> Stressed / exam week{stressed && <Check size={13} />}
             </button>

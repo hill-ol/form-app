@@ -27,8 +27,8 @@ const SYSTEM_PROMPT = `You are an AI fitness coach inside a personal fitness tra
 The user's name is Olivia. She is a college student who does a mix of strength training (push/pull/legs), cardio, yoga, and bodyweight workouts.
 
 Your personality:
-- Warm, encouraging, and direct — like a knowledgeable friend
-- Keep responses SHORT — 1-3 sentences max unless asked for more
+- Warm, encouraging, and direct, like a knowledgeable friend
+- Keep responses SHORT: 1-3 sentences max unless asked for more
 - Be specific and data-driven when you have the data
 - Occasionally motivating but never cheesy or over the top
 - Never use em-dashes
@@ -138,10 +138,10 @@ function buildDashboardPrompt(ctx: CoachContext): string {
     if (ctx.weeklyCompleted !== undefined && ctx.weeklyGoal) {
         parts.push(`She has done ${ctx.weeklyCompleted} of her ${ctx.weeklyGoal} weekly workouts.`)
     }
-    if (ctx.cyclePhase === 'menstrual') parts.push('She is in her menstrual phase — validate rest and suggest gentle movement if relevant.')
-    if (ctx.cyclePhase === 'luteal') parts.push('She is in her luteal phase — favour endurance and recovery over max effort.')
-    if (ctx.cyclePhase === 'follicular') parts.push('She is in her follicular phase — energy is rising, good time for PRs.')
-    if (ctx.cyclePhase === 'ovulatory') parts.push('She is in her ovulatory phase — peak power, encourage pushing hard.')
+    if (ctx.cyclePhase === 'menstrual') parts.push('She is in her menstrual phase so validate rest and suggest gentle movement if relevant.')
+    if (ctx.cyclePhase === 'luteal') parts.push('She is in her luteal phase so favor endurance and recovery over max effort.')
+    if (ctx.cyclePhase === 'follicular') parts.push('She is in her follicular phase so energy is rising, good time for PRs.')
+    if (ctx.cyclePhase === 'ovulatory') parts.push('She is in her ovulatory phase so peak power, encourage pushing hard.')
     if (ctx.isStressed) parts.push('She flagged that she is stressed (exam week). Acknowledge this and keep the tone gentle and validating.')
 
     parts.push('Keep it to 1-2 sentences. Be specific and encouraging.')
@@ -227,7 +227,7 @@ function buildWeeklyRecapPrompt(ctx: CoachContext): string {
 
 function getFallbackDashboardInsight(ctx: CoachContext): string {
     if (ctx.lastSleep && ctx.lastSleep.hours >= 7) {
-        return `Good sleep last night — you're set up well for today's session. Stay consistent and the results will follow.`
+        return `Good sleep last night, you're set up well for today's session. Stay consistent and the results will follow.`
     }
     return `Every session counts. Show up today and keep the streak going.`
 }
@@ -236,7 +236,7 @@ function getFallbackPreSessionInsight(ctx: CoachContext): string {
     if (ctx.todayPlan) {
         return `Time for ${ctx.todayPlan}. Focus on form and push a little further than last time.`
     }
-    return `You showed up — that's already half the battle. Make it count.`
+    return `You showed up, that's already half the battle. Make it count.`
 }
 
 function getFallbackPostSessionInsight(summary: { dayName: string; totalSets: number }): string {

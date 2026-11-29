@@ -287,8 +287,8 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                         onClick={async () => {
                             if (notes.trim() && sessionId) {
                                 try {
-                                    const { supabase } = await import('@/lib/supabase')
-                                    await supabase.from('workout_sessions').update({ notes: notes.trim() }).eq('id', sessionId)
+                                    const { updateSessionNotes } = await import('@/lib/db')
+                                    await updateSessionNotes(sessionId, notes.trim())
                                 } catch { /* non-critical */ }
                             }
                             sessionStorage.removeItem(SESSION_STORAGE_KEY)

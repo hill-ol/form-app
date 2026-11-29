@@ -115,7 +115,7 @@ export function getCyclePhaseFromLogs(periodDays: string[]): CycleInfo | null {
 }
 
 export const PHASE_META: Record<CyclePhase, { label: string; icon: LucideIcon; color: string; tip: string }> = {
-    menstrual:  { label: 'Menstrual',  icon: Moon, color: '#A78BFA', tip: 'Go easy — rest and light movement are perfect today.' },
+    menstrual:  { label: 'Menstrual',  icon: Moon, color: '#A78BFA', tip: 'Go easy. Rest and light movement are perfect today.' },
     follicular: { label: 'Follicular', icon: Zap,  color: '#E8417A', tip: 'Energy is rising. Great time for strength PRs.' },
     ovulatory:  { label: 'Ovulatory',  icon: Flame, color: '#F97316', tip: 'Peak power. Push hard today.' },
     luteal:     { label: 'Luteal',     icon: Leaf, color: '#84CC16', tip: 'Endurance over intensity. Prioritize recovery.' },

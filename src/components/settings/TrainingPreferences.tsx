@@ -28,7 +28,11 @@ function Toggle({ value, onToggle }: ToggleProps) {
     )
 }
 
-export default function TrainingPreferences() {
+interface Props {
+    onSaved?: () => void
+}
+
+export default function TrainingPreferences({ onSaved }: Props) {
     const [weeklyGoal, setWeeklyGoal] = useState(5)
     const [restDuration, setRestDuration] = useState(90)
     const [restTimerDefault, setRestTimerDefault] = useState(false)
@@ -64,8 +68,10 @@ export default function TrainingPreferences() {
             })
         } catch (e) {
             console.error('Failed to save preferences:', e)
+            return
         }
         setSaved(true)
+        onSaved?.()
         setTimeout(() => setSaved(false), 1500)
     }
 
