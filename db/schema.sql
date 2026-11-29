@@ -173,6 +173,89 @@ order by el.exercise_name, sl.duration_seconds desc, sl.created_at desc;
 
 grant select on personal_records_view, hold_personal_records_view to web_anon;
 
+-- ── save_session_with_exercises RPC ─────────────────────────────────────
+-- Saves a session + all its exercise_logs + set_logs in one round-trip,
+-- inside one transaction. Replaces the old client-side loop (1 insert per
+-- exercise + 1 insert per exercise's sets = up to ~17 requests for an
+-- 8-exercise session) with a single call. Because it's all one Postgres
+-- function invocation, a failure partway through automatically rolls back
+-- the whole transaction -- no manual "delete the session" cleanup needed
+-- client-side, and no reliance on bulk-insert RETURNING order to correlate
+-- exercise_logs back to their sets (that correlation happens here, in
+-- plain procedural code, via each exercise_log's freshly-returned id).
+create or replace function save_session_with_exercises(
+  p_session jsonb,
+  p_exercises jsonb
+) returns workout_sessions
+language plpgsql
+as $$
+declare
+  v_session workout_sessions;
+  v_exercise jsonb;
+  v_set jsonb;
+  v_exercise_log_id uuid;
+  v_set_number integer;
+begin
+  insert into workout_sessions (date, day_type, workout_type, name, duration_seconds, mood, sleep_hours, notes)
+  values (
+    (p_session->>'date')::date,
+    p_session->>'day_type',
+    p_session->>'workout_type',
+    p_session->>'name',
+    (p_session->>'duration_seconds')::integer,
+    (p_session->>'mood')::integer,
+    (p_session->>'sleep_hours')::numeric,
+    p_session->>'notes'
+  )
+  returning * into v_session;
+
+  for v_exercise in select * from jsonb_array_elements(p_exercises)
+  loop
+    -- Skip exercises with no completed sets (matches the old client-side
+    -- `if (completedSets.length === 0) continue`).
+    if not exists (
+      select 1 from jsonb_array_elements(v_exercise->'sets') s
+      where (s->>'completed')::boolean
+    ) then
+      continue;
+    end if;
+
+    insert into exercise_logs (session_id, exercise_id, exercise_name, muscle_group, equipment, exercise_type)
+    values (
+      v_session.id,
+      v_exercise->>'exercise_id',
+      v_exercise->>'exercise_name',
+      v_exercise->>'muscle_group',
+      v_exercise->>'equipment',
+      v_exercise->>'exercise_type'
+    )
+    returning id into v_exercise_log_id;
+
+    v_set_number := 0;
+    for v_set in select * from jsonb_array_elements(v_exercise->'sets')
+    loop
+      if (v_set->>'completed')::boolean then
+        v_set_number := v_set_number + 1;
+        insert into set_logs (exercise_log_id, set_number, reps, weight_lbs, duration_seconds, distance, completed)
+        values (
+          v_exercise_log_id,
+          v_set_number,
+          (v_set->>'reps')::integer,
+          (v_set->>'weight_lbs')::numeric,
+          (v_set->>'duration_seconds')::integer,
+          (v_set->>'distance')::numeric,
+          true
+        );
+      end if;
+    end loop;
+  end loop;
+
+  return v_session;
+end;
+$$;
+
+grant execute on function save_session_with_exercises(jsonb, jsonb) to web_anon;
+
 -- ── RLS: this app has no auth, so every table is fully open to the anon
 --   connection role below. Matches the existing period_logs convention.
 alter table sleep_logs           disable row level security;

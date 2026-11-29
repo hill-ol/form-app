@@ -5,6 +5,20 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      'no-restricted-syntax': [
+        'warn',
+        {
+          selector:
+              "NewExpression[callee.name='Date'][arguments.length=1] > Identifier.arguments, " +
+              "NewExpression[callee.name='Date'][arguments.length=1] > MemberExpression.arguments",
+          message:
+              'Avoid `new Date(x)` with a single bare variable/property argument',
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

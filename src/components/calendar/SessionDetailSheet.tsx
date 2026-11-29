@@ -5,6 +5,7 @@ import { Dumbbell } from 'lucide-react'
 import CalendarPopupPortal from './CalendarPopupPortal'
 import { WORKOUT_ICON, WORKOUT_COLORS } from '@/lib/calendarUtils'
 import { MOOD_ICON } from '@/lib/constants'
+import { parseLocalDate } from '@/lib/dateUtils'
 
 interface SetLog {
     id: string
@@ -106,7 +107,7 @@ export default function SessionDetailSheet({ session, onClose, onDeleted, bare }
                 <div>
                     <p className="text-xs font-bold uppercase tracking-widest mb-1"
                        style={{ color: '#aaa', fontSize: '10px', letterSpacing: '0.1em' }}>
-                        {new Date(session.date).toLocaleDateString('en-US', {
+                        {parseLocalDate(session.date).toLocaleDateString('en-US', {
                             weekday: 'long', month: 'long', day: 'numeric'
                         }).toUpperCase()}
                     </p>

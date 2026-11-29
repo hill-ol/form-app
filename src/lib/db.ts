@@ -7,7 +7,6 @@ import { suggestNextWeight, ExerciseSessionPoint } from './progressionUtils'
 import {
     WorkoutSessionRow,
     WorkoutSessionWithExercises,
-    ExerciseLogRow,
     ExerciseLogWithSession,
     SleepLogRow,
     ExerciseLogWithSessionDate,
@@ -61,48 +60,25 @@ export async function saveSession(
     },
     exercises: ActiveExercise[]
 ) {
-    const { data: sessionData, error: sessionError } = await supabase
-        .from('workout_sessions')
-        .insert({
+    const { data, error } = await supabase.rpc('save_session_with_exercises', {
+        p_session: {
             date: session.date,
             day_type: session.dayType,
             workout_type: session.workoutType,
             name: session.name,
             duration_seconds: session.durationSeconds,
-            mood: session.mood,
-            sleep_hours: session.sleepHours,
-            notes: session.notes,
-        })
-        .select()
-        .single()
-
-    if (sessionError) throw sessionError
-    const savedSession = sessionData as WorkoutSessionRow
-
-    try {
-        for (const ex of exercises) {
-            const completedSets = ex.sets.filter(s => s.completed)
-            if (completedSets.length === 0) continue
-
-            const { data: exData, error: exError } = await supabase
-                .from('exercise_logs')
-                .insert({
-                    session_id: savedSession.id,
-                    exercise_id: ex.exerciseId,
-                    exercise_name: ex.exerciseName,
-                    muscle_group: ex.muscleGroup,
-                    equipment: ex.equipment,
-                    exercise_type: ex.exerciseType,
-                })
-                .select()
-                .single()
-
-            if (exError) throw exError
-            const savedEx = exData as ExerciseLogRow
-
-            const sets = completedSets.map((s, i) => ({
-                exercise_log_id: savedEx.id,
-                set_number: i + 1,
+            mood: session.mood ?? null,
+            sleep_hours: session.sleepHours ?? null,
+            notes: session.notes ?? null,
+        },
+        p_exercises: exercises.map(ex => ({
+            exercise_id: ex.exerciseId,
+            exercise_name: ex.exerciseName,
+            muscle_group: ex.muscleGroup,
+            equipment: ex.equipment,
+            exercise_type: ex.exerciseType,
+            sets: ex.sets.map(s => ({
+                completed: !!s.completed,
                 reps: s.reps ? parseInt(s.reps) : null,
                 weight_lbs: s.weight && s.weight !== 'BW' ? parseFloat(s.weight) : null,
                 duration_seconds: s.duration
@@ -111,23 +87,12 @@ export async function saveSession(
                         : parseInt(s.duration) * 60
                     : null,
                 distance: s.distance ? parseFloat(s.distance) : null,
-                completed: true,
-            }))
+            })),
+        })),
+    })
 
-            const { error: setError } = await supabase
-                .from('set_logs')
-                .insert(sets)
-
-            if (setError) throw setError
-        }
-    } catch (e) {
-        // Roll back the whole session — exercise_logs/set_logs cascade-delete
-        // with it (see db/schema.sql) — rather than leaving a partial session.
-        await supabase.from('workout_sessions').delete().eq('id', savedSession.id)
-        throw e
-    }
-
-    return savedSession
+    if (error) throw error
+    return data as WorkoutSessionRow
 }
 
 export async function getAllSessionsForExport(): Promise<WorkoutSessionWithExercises[]> {

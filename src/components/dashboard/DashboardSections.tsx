@@ -62,12 +62,14 @@ export default async function DashboardSections() {
             : undefined,
     }))
 
+    // eslint-disable-next-line no-restricted-syntax -- cloning `today`, a Date
     const startOfWeek = new Date(today)
     const dayOfWeek = today.getDay() === 0 ? 7 : today.getDay()
     startOfWeek.setDate(today.getDate() - (dayOfWeek - 1))
     startOfWeek.setHours(0, 0, 0, 0)
 
     const weekSessions: (WorkoutSession | null)[] = Array.from({ length: 7 }, (_, i) => {
+        // eslint-disable-next-line no-restricted-syntax -- cloning `startOfWeek`, a Date
         const dayDate = new Date(startOfWeek)
         dayDate.setDate(startOfWeek.getDate() + i)
         const isoDate = `${dayDate.getFullYear()}-${String(dayDate.getMonth() + 1).padStart(2, '0')}-${String(dayDate.getDate()).padStart(2, '0')}`

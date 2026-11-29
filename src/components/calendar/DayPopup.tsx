@@ -43,6 +43,7 @@ export default function DayPopup({ day, onClose, onOverrideSaved }: Props) {
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
+    // eslint-disable-next-line no-restricted-syntax -- cloning `date`, already a Date (CalendarDay.date)
     const dayDate = new Date(date)
     dayDate.setHours(0, 0, 0, 0)
     const isPast = dayDate < today

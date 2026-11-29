@@ -58,6 +58,7 @@ describe('getCyclePhase', () => {
     it('wraps correctly for a period start far enough in the past to span multiple cycles', () => {
         freezeToday()
         // 90 days ago with a 28-day cycle: elapsed=90, 90 % 28 = 6 -> day 7 -> follicular
+        // eslint-disable-next-line no-restricted-syntax -- cloning TODAY, a Date
         const ninetyDaysAgo = new Date(TODAY)
         ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
         const dateStr = `${ninetyDaysAgo.getFullYear()}-${String(ninetyDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(ninetyDaysAgo.getDate()).padStart(2, '0')}`
@@ -68,6 +69,7 @@ describe('getCyclePhase', () => {
         freezeToday()
         // periodStart is 3 days in the future -> elapsed = -3, which used to produce
         // a negative "day" before the modulo-normalization fix.
+        // eslint-disable-next-line no-restricted-syntax -- cloning TODAY, a Date
         const future = new Date(TODAY)
         future.setDate(future.getDate() + 3)
         const dateStr = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`

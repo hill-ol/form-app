@@ -78,6 +78,7 @@ export async function loadProgressData(): Promise<ProgressData> {
         return d.getMonth() === thisMonth && d.getFullYear() === thisYear
     }).length
 
+    // eslint-disable-next-line no-restricted-syntax -- cloning `now`, a Date
     const startOfWeek = new Date(now)
     startOfWeek.setDate(now.getDate() - now.getDay())
     startOfWeek.setHours(0, 0, 0, 0)
@@ -116,6 +117,7 @@ export function buildWeeklyWorkouts(sessions: WorkoutSessionWithExercises[]): We
     const counts: Record<string, number> = {}
     sessions.forEach(s => {
         const d = parseLocalDate(s.date)
+        // eslint-disable-next-line no-restricted-syntax -- cloning `d`, a Date
         const weekStart = new Date(d)
         weekStart.setDate(d.getDate() - d.getDay())
         const key = localDateString(weekStart)
@@ -123,11 +125,13 @@ export function buildWeeklyWorkouts(sessions: WorkoutSessionWithExercises[]): We
     })
 
     const now = new Date()
+    // eslint-disable-next-line no-restricted-syntax -- cloning `now`, a Date
     const thisWeekStart = new Date(now)
     thisWeekStart.setDate(now.getDate() - now.getDay())
 
     const points: WeeklyWorkoutPoint[] = []
     for (let i = 5; i >= 0; i--) {
+        // eslint-disable-next-line no-restricted-syntax -- cloning `thisWeekStart`, a Date
         const weekStart = new Date(thisWeekStart)
         weekStart.setDate(thisWeekStart.getDate() - i * 7)
         points.push({

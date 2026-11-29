@@ -17,14 +17,17 @@ function MiniCycleCalendar({ periodDays, onToggle, todayStr }: {
     const today = new Date(todayStr + 'T12:00:00')
 
     // Build 12-week grid ending today, aligned to Monday
+    // eslint-disable-next-line no-restricted-syntax -- cloning `today`, a Date
     const startDay = new Date(today)
     startDay.setDate(today.getDate() - 83)
     const dow = startDay.getDay() === 0 ? 6 : startDay.getDay() - 1
     startDay.setDate(startDay.getDate() - dow)
 
     const days: Date[] = []
+    // eslint-disable-next-line no-restricted-syntax -- cloning `startDay`, a Date
     const cursor = new Date(startDay)
     while (dateStr(cursor) <= todayStr) {
+        // eslint-disable-next-line no-restricted-syntax -- cloning `cursor`, a Date
         days.push(new Date(cursor))
         cursor.setDate(cursor.getDate() + 1)
     }

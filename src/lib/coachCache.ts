@@ -3,6 +3,7 @@ import { CoachContext } from './ai'
 const TTL = {
     dashboard: () => {
         const now = new Date()
+        // eslint-disable-next-line no-restricted-syntax -- cloning `now`, a Date
         const midnight = new Date(now)
         midnight.setHours(24, 0, 0, 0)
         return midnight.getTime() - now.getTime()
@@ -10,6 +11,7 @@ const TTL = {
     'pre-session': () => 30 * 60 * 1000,
     'weekly-recap': () => {
         const now = new Date()
+        // eslint-disable-next-line no-restricted-syntax -- cloning `now`, a Date
         const endOfWeek = new Date(now)
         endOfWeek.setDate(now.getDate() + (7 - now.getDay()))
         endOfWeek.setHours(23, 59, 59, 999)
