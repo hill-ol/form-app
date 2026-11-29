@@ -204,7 +204,7 @@ export async function getCurrentStreak(): Promise<number> {
         .select('date')
         .order('date', { ascending: false })
         .limit(90)
-    if (error) return 0
+    if (error) throw error
 
     // Deduplicate dates (multiple sessions same day = 1 day)
     const uniqueDates = [...new Set(
@@ -299,11 +299,12 @@ export async function saveDailyCheckin(date: string, energyLevel: number) {
 }
 
 export async function getCheckinForDate(date: string): Promise<number | null> {
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('daily_checkins')
         .select('energy_level')
         .eq('date', date)
         .maybeSingle()
+    if (error) throw error
     return data?.energy_level ?? null
 }
 
@@ -313,11 +314,12 @@ export async function getTodayCheckin(): Promise<number | null> {
 
 export async function getTodayInsight(): Promise<string | null> {
     const today = localDateString()
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('daily_checkins')
         .select('coach_insight')
         .eq('date', today)
         .maybeSingle()
+    if (error) throw error
     return data?.coach_insight ?? null
 }
 
@@ -338,11 +340,12 @@ export async function saveStressFlag(date: string, stressed: boolean) {
 
 export async function getTodayStressFlag(): Promise<boolean> {
     const today = localDateString()
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('daily_checkins')
         .select('stress_flag')
         .eq('date', today)
         .maybeSingle()
+    if (error) throw error
     return data?.stress_flag ?? false
 }
 
@@ -420,13 +423,17 @@ export async function saveExerciseToLibrary(ex: {
 }
 
 export async function getCustomExercises(): Promise<ExerciseLibraryRow[]> {
-    return customExercisesCache.get(async () => {
-        const { data, error } = await supabase
-            .from('exercise_library')
-            .select('*')
-        if (error) return []
-        return (data ?? []) as ExerciseLibraryRow[]
-    })
+    try {
+        return await customExercisesCache.get(async () => {
+            const { data, error } = await supabase
+                .from('exercise_library')
+                .select('*')
+            if (error) throw error
+            return (data ?? []) as ExerciseLibraryRow[]
+        })
+    } catch {
+        return []
+    }
 }
 
 export async function deleteExerciseFromLibrary(id: string) {
@@ -545,15 +552,19 @@ export interface DayTypeExercise {
 const dayTypeTemplatesCache = new ModuleCache<DayTypeExercise[]>()
 
 export async function getDayTypeTemplates(): Promise<DayTypeExercise[]> {
-    return dayTypeTemplatesCache.get(async () => {
-        const { data, error } = await supabase
-            .from('day_type_templates')
-            .select('*')
-            .order('day_type')
-            .order('display_order')
-        if (error) return []
-        return (data ?? []) as DayTypeExercise[]
-    })
+    try {
+        return await dayTypeTemplatesCache.get(async () => {
+            const { data, error } = await supabase
+                .from('day_type_templates')
+                .select('*')
+                .order('day_type')
+                .order('display_order')
+            if (error) throw error
+            return (data ?? []) as DayTypeExercise[]
+        })
+    } catch {
+        return []
+    }
 }
 
 export async function saveDayTypeTemplate(exercises: DayTypeExercise[]): Promise<void> {

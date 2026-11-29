@@ -101,7 +101,7 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                         exercises
                     ),
                     getExerciseWeights(),
-                    getCurrentStreak(),
+                    getCurrentStreak().catch(() => 0),
                 ])
 
                 if (savedSession?.id) setSessionId(savedSession.id)
