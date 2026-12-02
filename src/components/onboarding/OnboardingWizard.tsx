@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import WeeklyTemplateEditor from '@/components/settings/WeeklyTemplateEditor'
+import DayTypeTemplateEditor from '@/components/settings/DayTypeTemplateEditor'
 import TrainingPreferences from '@/components/settings/TrainingPreferences'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 
-type Step = 'welcome' | 'schedule' | 'preferences' | 'done'
+type Step = 'welcome' | 'schedule' | 'templates' | 'preferences' | 'done'
 
-const STEP_ORDER: Step[] = ['welcome', 'schedule', 'preferences', 'done']
+const STEP_ORDER: Step[] = ['welcome', 'schedule', 'templates', 'preferences', 'done']
 
 export default function OnboardingWizard() {
     const router = useRouter()
@@ -50,6 +51,17 @@ export default function OnboardingWizard() {
                             Tap a day to set its type, then hit Save below.
                         </p>
                         <WeeklyTemplateEditor />
+                        <PrimaryButton onClick={goNext}>Continue</PrimaryButton>
+                    </div>
+                )}
+
+                {step === 'templates' && (
+                    <div>
+                        <p className="text-lg font-black tracking-tight mb-1">Your workout templates</p>
+                        <p className="text-xs mb-4" style={{ color: 'var(--muted)' }}>
+                            Set default exercises for each day type — you can always change these later in Settings.
+                        </p>
+                        <DayTypeTemplateEditor />
                         <PrimaryButton onClick={goNext}>Continue</PrimaryButton>
                     </div>
                 )}

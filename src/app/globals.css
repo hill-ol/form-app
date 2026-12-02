@@ -1,6 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;900&display=swap');
-
 @import "tailwindcss";
+
+/* Overrides Tailwind's built-in animate-pulse to use our own subtler
+   opacity+scale pulse instead of Tailwind's default opacity-only fade --
+   applies to every animate-pulse loading skeleton in the app. */
+@theme {
+  --animate-pulse: form-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
 
 * {
   -webkit-tap-highlight-color: transparent;
@@ -20,13 +25,11 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Expose safe area values as CSS variables for use in JS/inline styles */
 :root {
+  /* Safe area values exposed as CSS variables for use in JS/inline styles */
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-top: env(safe-area-inset-top, 0px);
-}
 
-:root {
   --cream: #FAF7F0;
   --pink: #E8417A;
   --pink-light: #FDE8F0;
@@ -42,33 +45,7 @@ html {
 
 body {
   background-color: var(--cream);
-  font-family: 'Inter', sans-serif;
-}
-
-.font-script {
-  font-family: 'Dancing Script', cursive;
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideDown {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+  font-family: var(--font-inter), sans-serif;
 }
 
 @keyframes slideInDown {
@@ -132,21 +109,13 @@ body {
 .stagger-children > *:nth-child(7) { animation-delay: 0.32s; }
 .stagger-children > *:nth-child(8) { animation-delay: 0.36s; }
 
-@keyframes pulse {
+@keyframes form-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.9; transform: scale(0.99); }
 }
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-.slide-up {
-  animation: slideUp 0.25s var(--motion-ease-drawer);
-}
-
-.fade-in {
-  animation: fadeIn 0.2s var(--motion-ease-out);
 }
 
 .popup-scroll::-webkit-scrollbar {
