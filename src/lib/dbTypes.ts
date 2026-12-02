@@ -144,3 +144,17 @@ export interface ExerciseLogWithSessionDate {
     set_logs: { reps: number | null; weight_lbs: number | null; completed: boolean }[]
     workout_sessions: { date: string }
 }
+
+export interface ExerciseLibraryInput {
+    id: string
+    name: string
+    dayTypes: string[]
+    muscleGroups: string[]
+    primaryMuscle: string
+    equipment: string[]
+    movementType: string
+    currentWeight?: string
+    exerciseType?: string
+    notes?: string
+    isCustom?: boolean
+}

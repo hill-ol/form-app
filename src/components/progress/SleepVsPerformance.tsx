@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useMemo } from 'react'
 import { Sparkles } from 'lucide-react'
 import { linearRegression, pearsonCorrelation, describeCorrelation } from '@/lib/progressUtils'
 import { ScatterPoint as ProgressScatterPoint } from '@/lib/progressData'
@@ -13,18 +13,22 @@ export default function SleepVsPerformance({ scatterData }: Props) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const chartRef = useRef<unknown>(null)
 
-    const points: { x: number; y: number }[] = scatterData.map(p => ({ x: p.x, y: p.y }))
-    const { m, b } = linearRegression(points)
-    const r = pearsonCorrelation(points)
-    const correlation = r !== null ? describeCorrelation(r) : null
+    const { points, m, b, r, correlation, pct } = useMemo(() => {
+        const points = scatterData.map(p => ({ x: p.x, y: p.y }))
+        const { m, b } = linearRegression(points)
+        const r = pearsonCorrelation(points)
+        const correlation = r !== null ? describeCorrelation(r) : null
 
-    const under6 = scatterData.filter(p => p.x < 6)
-    const over8 = scatterData.filter(p => p.x >= 8)
-    const avgWeight = (pts: ProgressScatterPoint[]) =>
-        pts.length ? Math.round(pts.reduce((a, p) => a + p.y, 0) / pts.length) : 0
-    const pct = over8.length && under6.length
-        ? Math.round(((avgWeight(over8) - avgWeight(under6)) / avgWeight(under6)) * 100)
-        : null
+        const under6 = scatterData.filter(p => p.x < 6)
+        const over8 = scatterData.filter(p => p.x >= 8)
+        const avgWeight = (pts: ProgressScatterPoint[]) =>
+            pts.length ? Math.round(pts.reduce((a, p) => a + p.y, 0) / pts.length) : 0
+        const pct = over8.length && under6.length
+            ? Math.round(((avgWeight(over8) - avgWeight(under6)) / avgWeight(under6)) * 100)
+            : null
+
+        return { points, m, b, r, correlation, pct }
+    }, [scatterData])
 
     useEffect(() => {
         async function init() {

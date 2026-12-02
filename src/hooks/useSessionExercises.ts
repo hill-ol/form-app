@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, MutableRefObject } from 'react'
+import { useEffect, useState, useRef, MutableRefObject } from 'react'
 import { ActiveExercise } from '@/lib/sessionUtils'
 import {
     buildExercisesForDayType,
     buildExercisesFromDayTypeTemplates,
     buildExercisesFromLastSession,
 } from '@/lib/exerciseLoading'
+import { DayTypeExercise, ExerciseLibraryRow, WorkoutSessionWithExercises } from '@/lib/dbTypes'
 
 interface SavedSession {
     screen: 'pre' | 'active' | 'done'
@@ -14,28 +15,60 @@ interface SavedSession {
     exercises: ActiveExercise[]
 }
 
-// Decides what to pre-fill the logger with for the selected day type: the
-// user's own day-type template if one exists, otherwise their last session
-// of this type (carrying over weight/rep history + progression suggestions),
-// otherwise a placeholder-library fallback.
+export interface InitialSessionExercisesData {
+    dayType: string
+    last: WorkoutSessionWithExercises | null
+    progressionSuggestions: Record<string, number>
+    dayTypeTemplates: DayTypeExercise[]
+    customExercises: ExerciseLibraryRow[]
+}
+
+function pickExercises(
+    dayType: string,
+    last: WorkoutSessionWithExercises | null,
+    progressionSuggestions: Record<string, number>,
+    dayTemplatesAll: DayTypeExercise[],
+    dbRows: ExerciseLibraryRow[]
+): ActiveExercise[] {
+    if (!last?.exercise_logs?.length) {
+        const dayTemplates = dayTemplatesAll.filter(t => t.day_type === dayType)
+        if (dayTemplates.length > 0) {
+            return buildExercisesFromDayTypeTemplates(dayTemplates, dbRows)
+        }
+        return buildExercisesForDayType(dayType)
+    }
+    return buildExercisesFromLastSession(last.exercise_logs, progressionSuggestions)
+}
+
 export function useSessionExercises(
     selectedDayType: string,
     savedRef: MutableRefObject<SavedSession | null>,
-    setExercises: (updater: ActiveExercise[] | ((prev: ActiveExercise[]) => ActiveExercise[])) => void
+    setExercises: (updater: ActiveExercise[] | ((prev: ActiveExercise[]) => ActiveExercise[])) => void,
+    initial?: InitialSessionExercisesData
 ) {
-    // Starts true unconditionally — savedRef isn't populated yet on the very
-    // first render (LogPage's mount effect that fills it hasn't run), so
-    // reading it here would always see null regardless of whether we're
-    // actually resuming. The effect below corrects it once savedRef is live.
+    // Starts true unconditionally
     const [exercisesLoading, setExercisesLoading] = useState(true)
+    const [lastDurationSeconds, setLastDurationSeconds] = useState<number | null>(null)
+    const usedInitialRef = useRef(false)
 
     useEffect(() => {
-        // exercisesLoading is only ever read by the 'pre' screen, so there's
-        // nothing to load when resuming a saved active session — just stop
-        // showing the loading skeleton.
+        // exercisesLoading is only ever read by the 'pre' screen
         if (savedRef.current?.screen === 'active') {
             setExercisesLoading(false)
             return
+        }
+
+        if (initial && !usedInitialRef.current && selectedDayType === initial.dayType) {
+            usedInitialRef.current = true
+            setLastDurationSeconds(initial.last?.duration_seconds ?? null)
+            setExercises(pickExercises(selectedDayType, initial.last, initial.progressionSuggestions, initial.dayTypeTemplates, initial.customExercises))
+            setExercisesLoading(false)
+            // Dev-only: React Strict Mode runs this effect twice on mount
+            // (setup -> cleanup -> setup again) to catch missing cleanup. Reset
+            // the guard so the second pass also finds initial data available
+            // instead of falling through to a real fetch. In production this
+            // never fires twice, so this is a no-op there either way.
+            return () => { usedInitialRef.current = false }
         }
 
         let cancelled = false
@@ -49,24 +82,22 @@ export function useSessionExercises(
                 ])
                 if (cancelled) return
 
+                let dayTemplatesAll: DayTypeExercise[] = []
+                let dbRows: ExerciseLibraryRow[] = []
                 if (!last?.exercise_logs?.length) {
-                    // Try day type template before falling back to placeholder library
                     const { getDayTypeTemplates, getCustomExercises } = await import('@/lib/db')
-                    const [allTemplates, dbRows] = await Promise.all([getDayTypeTemplates(), getCustomExercises()])
+                    ;[dayTemplatesAll, dbRows] = await Promise.all([getDayTypeTemplates(), getCustomExercises()])
                     if (cancelled) return
-                    const dayTemplates = allTemplates.filter(t => t.day_type === selectedDayType)
-                    if (dayTemplates.length > 0) {
-                        setExercises(buildExercisesFromDayTypeTemplates(dayTemplates, dbRows))
-                        return
-                    }
-                    setExercises(buildExercisesForDayType(selectedDayType))
-                    return
                 }
 
-                setExercises(buildExercisesFromLastSession(last.exercise_logs, progressionSuggestions))
+                setLastDurationSeconds(last?.duration_seconds ?? null)
+                setExercises(pickExercises(selectedDayType, last, progressionSuggestions, dayTemplatesAll, dbRows))
             } catch (e) {
                 console.error('Failed to load real exercises:', e)
-                if (!cancelled) setExercises(buildExercisesForDayType(selectedDayType))
+                if (!cancelled) {
+                    setLastDurationSeconds(null)
+                    setExercises(buildExercisesForDayType(selectedDayType))
+                }
             } finally {
                 if (!cancelled) setExercisesLoading(false)
             }
@@ -77,5 +108,5 @@ export function useSessionExercises(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedDayType])
 
-    return { exercisesLoading }
+    return { exercisesLoading, lastDurationSeconds }
 }

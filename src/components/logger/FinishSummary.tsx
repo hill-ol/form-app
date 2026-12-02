@@ -81,7 +81,7 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
 
         async function saveAndUpdate() {
             try {
-                const { getExerciseWeights, saveExerciseToLibrary, getCurrentStreak, saveSession } = await import('@/lib/db')
+                const { getExerciseWeights, saveExercisesToLibrary, getCurrentStreak, saveSession } = await import('@/lib/db')
                 const { EXERCISE_LIBRARY } = await import('@/lib/placeholder')
 
                 // Fire save and weight fetch in parallel
@@ -108,30 +108,18 @@ export default function FinishSummary({ exercises, duration, dayName, dayType, m
                 setStreak(currentStreak)
 
                 // Update current_weight for any exercise where a completed set hit a new high
-                for (const ex of completedExercises) {
-                    const completedWeights = ex.sets
-                        .filter(s => s.completed)
-                        .map(s => parseFloat(s.weight) || 0)
-                    const maxLogged = Math.max(...completedWeights)
-                    const stored = storedWeights[ex.exerciseId] ?? 0
-                    if (maxLogged > stored) {
-                        const libEntry = EXERCISE_LIBRARY.find(e => e.id === ex.exerciseId)
-                        if (libEntry) {
-                            await saveExerciseToLibrary({
-                                id: ex.exerciseId,
-                                name: ex.exerciseName,
-                                dayTypes: libEntry.dayType as string[],
-                                muscleGroups: libEntry.muscleGroups as string[],
-                                primaryMuscle: ex.muscleGroup,
-                                equipment: libEntry.equipment as string[],
-                                movementType: libEntry.movementType,
-                                currentWeight: String(maxLogged),
-                                notes: libEntry.notes,
-                                isCustom: false,
-                            })
-                        }
-                    }
-                }
+                const { buildWeightPrUpdates } = await import('@/lib/exerciseLoading')
+                const updates = buildWeightPrUpdates(
+                    completedExercises.map(ex => ({
+                        id: ex.exerciseId,
+                        name: ex.exerciseName,
+                        muscleGroup: ex.muscleGroup,
+                        maxWeight: Math.max(...ex.sets.filter(s => s.completed).map(s => parseFloat(s.weight) || 0)),
+                    })),
+                    storedWeights,
+                    id => EXERCISE_LIBRARY.find(e => e.id === id)
+                )
+                await saveExercisesToLibrary(updates)
             } catch (e) {
                 setError('Could not save session — check your connection.')
                 console.error(e)

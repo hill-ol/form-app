@@ -1,12 +1,52 @@
-// Pure transforms that turn already-fetched data into the ActiveExercise[]
-// shape the logger works with. Pulled out of log/page.tsx's data-loading
-// effect so the actual decision logic (which source of exercises to use, how
-// to pre-fill sets from history) is testable without mocking fetch/db calls.
-
 import { EXERCISE_LIBRARY } from './placeholder'
 import { ActiveExercise, ActiveSet, createExercise } from './sessionUtils'
-import { ExerciseLibraryRow, ExerciseLogWithSets } from './dbTypes'
+import { ExerciseLibraryInput, ExerciseLibraryRow, ExerciseLogWithSets} from './dbTypes'
 import { DayTypeExercise } from './dbTypes'
+
+export interface WeightPr {
+    id: string
+    name: string
+    muscleGroup: string
+    maxWeight: number
+}
+
+interface LibraryLookupEntry {
+    dayType: readonly string[]
+    muscleGroups: readonly string[]
+    equipment: readonly string[]
+    movementType: string
+    notes?: string
+}
+
+/**
+ * Builds exercise_library upsert payloads for exercises whose logged weight
+ * beat their stored current_weight. Skips any exercise that didn't set a new
+ * high, or has no matching library entry to update.
+ */
+export function buildWeightPrUpdates(
+    exercises: WeightPr[],
+    storedWeights: Record<string, number>,
+    findLibraryEntry: (id: string) => LibraryLookupEntry | undefined
+): ExerciseLibraryInput[] {
+    return exercises.flatMap(ex => {
+        const stored = storedWeights[ex.id] ?? 0
+        if (ex.maxWeight <= stored) return []
+        const libEntry = findLibraryEntry(ex.id)
+        if (!libEntry) return []
+        return [{
+            id: ex.id,
+            name: ex.name,
+            dayTypes: libEntry.dayType as string[],
+            muscleGroups: libEntry.muscleGroups as string[],
+            primaryMuscle: ex.muscleGroup,
+            equipment: libEntry.equipment as string[],
+            movementType: libEntry.movementType,
+            currentWeight: String(ex.maxWeight),
+            notes: libEntry.notes,
+            isCustom: false,
+        }]
+    })
+}
 
 /** Placeholder-library fallback used when there's no logged history or day-type template for this day type. */
 export function buildExercisesForDayType(dayType: string): ActiveExercise[] {

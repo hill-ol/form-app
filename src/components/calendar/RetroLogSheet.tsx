@@ -216,7 +216,7 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
         setSaving(true)
         setError(null)
         try {
-            const { saveSession, saveExerciseToLibrary, getCheckinForDate } = await import('@/lib/db')
+            const { saveSession, saveExercisesToLibrary, getCheckinForDate } = await import('@/lib/db')
             const { EXERCISE_LIBRARY: lib } = await import('@/lib/placeholder')
 
             const workoutType = dayType === 'cardio' ? 'cardio'
@@ -253,29 +253,18 @@ export default function RetroLogSheet({ date, dayType, onClose, onSaved, bare }:
             )
 
             // Update current_weight in library for any exercise where a logged weight exceeds it
-            for (const ex of exercises) {
-                const maxLogged = Math.max(
-                    ...ex.sets.map(s => parseFloat(s.weight) || 0)
-                )
-                const currentW = dbWeights[ex.id] ?? parseFloat(ex.libraryWeight) ?? 0
-                if (maxLogged > currentW) {
-                    const libEntry = lib.find(e => e.id === ex.id)
-                    if (libEntry) {
-                        await saveExerciseToLibrary({
-                            id: ex.id,
-                            name: ex.name,
-                            dayTypes: libEntry.dayType as string[],
-                            muscleGroups: libEntry.muscleGroups as string[],
-                            primaryMuscle: ex.muscleGroup,
-                            equipment: libEntry.equipment as string[],
-                            movementType: libEntry.movementType,
-                            currentWeight: String(maxLogged),
-                            notes: libEntry.notes,
-                            isCustom: false,
-                        })
-                    }
-                }
-            }
+            const { buildWeightPrUpdates } = await import('@/lib/exerciseLoading')
+            const updates = buildWeightPrUpdates(
+                exercises.map(ex => ({
+                    id: ex.id,
+                    name: ex.name,
+                    muscleGroup: ex.muscleGroup,
+                    maxWeight: Math.max(...ex.sets.map(s => parseFloat(s.weight) || 0)),
+                })),
+                Object.fromEntries(exercises.map(ex => [ex.id, dbWeights[ex.id] ?? parseFloat(ex.libraryWeight) ?? 0])),
+                id => lib.find(e => e.id === id)
+            )
+            await saveExercisesToLibrary(updates)
 
             onSaved()
             onClose()

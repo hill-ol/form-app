@@ -406,6 +406,35 @@ alter table training_preferences add constraint training_preferences_user_id_key
 create unique index if not exists weekly_template_user_day_key on weekly_template (user_id, day_of_week);
 create unique index if not exists exercise_library_user_id_key on exercise_library (user_id, id);
 
+-- ── performance indexes ──────────────────────────────────────────────────
+-- RLS makes user_id an implicit filter on every query now. These replace
+-- single-column indexes that no longer serve any real query on their own
+-- (nothing queries exercise_id/created_at without also being scoped to one
+-- user), and add what's actually missing for the queries db.ts runs today.
+
+-- workout_sessions: every recent/calendar query is `.eq a date order, now
+-- also filtered by user_id -- the old date-only index made Postgres scan
+-- every user's rows in date order before filtering down to one user's.
+drop index if exists workout_sessions_date_idx;
+create index if not exists workout_sessions_user_date_idx on workout_sessions (user_id, date desc);
+
+-- exercise_logs: two real access patterns in db.ts --
+--  (a) getExerciseHistory: one specific exercise, ordered by recency
+--  (b) getProgressionSuggestions: *all* of a user's exercise_logs, ordered
+--      by recency, no exercise_id filter
+drop index if exists exercise_logs_exercise_id_idx;
+drop index if exists exercise_logs_created_at_idx;
+create index if not exists exercise_logs_user_exercise_created_idx on exercise_logs (user_id, exercise_id, created_at desc);
+create index if not exists exercise_logs_user_created_idx on exercise_logs (user_id, created_at desc);
+
+-- set_logs: db.ts's own calls always reach this table through the already-
+-- indexed exercise_log_id join. The personal-records views are the
+-- exception -- they scan set_logs directly as their driving table, each
+-- filtered by a different not-null column, so partial indexes matching
+-- each view's own filter are what actually serves them.
+create index if not exists set_logs_user_weight_idx on set_logs (user_id) where weight_lbs is not null;
+create index if not exists set_logs_user_duration_idx on set_logs (user_id) where duration_seconds is not null;
+
 -- day_overrides never had a unique constraint on date, even pre-migration
 -- (just a plain index) -- save_day_override below relies on this to make
 -- its upsert atomic instead of the old racy app-level delete-then-insert.

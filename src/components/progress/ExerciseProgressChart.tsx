@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { ArrowUp, ArrowDown } from 'lucide-react'
 import { ExercisePoint } from '@/lib/progressData'
 
@@ -31,14 +31,17 @@ export default function ExerciseProgressChart({ exerciseHistory, initialExercise
         }
     }
 
-    const points = selected ? (exerciseHistory[selected] ?? []) : []
-    const isHoldChart = points.length > 0 && points[0].duration != null
-    const getValue = (p: { weight: number; duration?: number }) =>
-        isHoldChart ? (p.duration ?? 0) : p.weight
-    const maxVal = points.length ? Math.max(...points.map(getValue)) : 0
-    const firstVal = points.length ? getValue(points[0]) : 0
-    const lastVal = points.length ? getValue(points[points.length - 1]) : 0
-    const gain = lastVal - firstVal
+    const { points, isHoldChart, getValue, maxVal, gain } = useMemo(() => {
+        const points = selected ? (exerciseHistory[selected] ?? []) : []
+        const isHoldChart = points.length > 0 && points[0].duration != null
+        const getValue = (p: { weight: number; duration?: number }) =>
+            isHoldChart ? (p.duration ?? 0) : p.weight
+        const maxVal = points.length ? Math.max(...points.map(getValue)) : 0
+        const firstVal = points.length ? getValue(points[0]) : 0
+        const lastVal = points.length ? getValue(points[points.length - 1]) : 0
+        const gain = lastVal - firstVal
+        return { points, isHoldChart, getValue, maxVal, firstVal, lastVal, gain }
+    }, [selected, exerciseHistory])
 
     useEffect(() => {
         async function init() {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react'
 import TopNav from '@/components/layout/TopNav'
 import CalendarGrid from '@/components/calendar/CalendarGrid'
@@ -71,7 +71,10 @@ export default function CalendarPage() {
         setOverrides(prev => ({ ...prev, [date]: dayType }))
     }, [])
 
-    const days = getCalendarDays(year, month, sessions, template, overrides)
+    const days = useMemo(
+        () => getCalendarDays(year, month, sessions, template, overrides),
+        [year, month, sessions, template, overrides]
+    )
     const monthLabel = new Date(year, month).toLocaleDateString('en-US', { month: 'long' })
 
     function prevMonth() {

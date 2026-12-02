@@ -1,5 +1,3 @@
-'use client'
-
 import { Dumbbell } from 'lucide-react'
 import { WorkoutSession } from '@/types'
 import { WORKOUT_ICON } from '@/lib/calendarUtils'

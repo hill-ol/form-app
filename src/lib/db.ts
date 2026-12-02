@@ -9,6 +9,7 @@ import { suggestNextWeight, ExerciseSessionPoint } from './progressionUtils'
 import {
     WorkoutSessionRow,
     WorkoutSessionWithExercises,
+    ExerciseLibraryInput,
     ExerciseLogWithSession,
     SleepLogRow,
     ExerciseLogWithSessionDate,
@@ -366,23 +367,12 @@ export async function savePreferences(prefs: {
     }
 }
 
-export async function saveExerciseToLibrary(ex: {
-    id: string
-    name: string
-    dayTypes: string[]
-    muscleGroups: string[]
-    primaryMuscle: string
-    equipment: string[]
-    movementType: string
-    currentWeight?: string
-    exerciseType?: string
-    notes?: string
-    isCustom?: boolean
-}) {
+export async function saveExercisesToLibrary(exercises: ExerciseLibraryInput[]) {
+    if (exercises.length === 0) return
     const supabase = await getClient()
     const { error } = await supabase
         .from('exercise_library')
-        .upsert({
+        .upsert(exercises.map(ex => ({
             id: ex.id,
             name: ex.name,
             day_types: ex.dayTypes,
@@ -394,8 +384,12 @@ export async function saveExerciseToLibrary(ex: {
             exercise_type: ex.exerciseType ?? null,
             notes: ex.notes,
             is_custom: ex.isCustom ?? false,
-        }, { onConflict: 'user_id,id' })
+        })), { onConflict: 'user_id,id' })
     if (error) throw error
+}
+
+export async function saveExerciseToLibrary(ex: ExerciseLibraryInput) {
+    return saveExercisesToLibrary([ex])
 }
 
 export async function getCustomExercises(): Promise<ExerciseLibraryRow[]> {
@@ -577,20 +571,22 @@ export async function getLastSessionByDayType(dayType: string): Promise<WorkoutS
 
 export async function getProgressionSuggestions(): Promise<Record<string, number>> {
     const supabase = await getClient()
-    const { data, error } = await supabase
-        .from('exercise_logs')
-        .select(`
+    const [{ data, error }, customExercises] = await Promise.all([
+        supabase
+            .from('exercise_logs')
+            .select(`
       exercise_id,
       exercise_name,
       set_logs (reps, weight_lbs, completed),
       workout_sessions!inner (date)
     `)
-        .order('created_at', { ascending: false })
-        .limit(100)
+            .order('created_at', { ascending: false })
+            .limit(100),
+        getCustomExercises().catch(() => []),
+    ])
 
     if (error) return {}
 
-    const customExercises = await getCustomExercises().catch(() => [])
     const movementTypeById: Record<string, string> = {}
     for (const ex of EXERCISE_LIBRARY) movementTypeById[ex.id] = ex.movementType
     for (const ex of customExercises) if (ex.movement_type) movementTypeById[ex.id] = ex.movement_type

@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         <html lang="en">
         <head>
-            <link rel="apple-touch-icon" href="/diva1.png" />
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         </head>
         <body className="min-h-screen" style={{ backgroundColor: 'var(--cream)' }}>
         <SessionProvider>
